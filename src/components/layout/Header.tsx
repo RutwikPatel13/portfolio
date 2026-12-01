@@ -17,6 +17,15 @@ import { useCommandPalette } from '@/providers/CommandPaletteProvider';
 import { useSmoothScrollControls } from '@/providers/SmoothScrollProvider';
 import { track } from '@/lib/analytics-client';
 
+/** The "New" tag on a nav item. Cardinal so it still shows on the dark hover. */
+function NavBadge({ label }: { label: string }) {
+  return (
+    <span className="rounded-full bg-cardinal px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-white">
+      {label}
+    </span>
+  );
+}
+
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isScrolled = useScrolled(50);
@@ -91,9 +100,10 @@ export default function Header() {
               <button
                 key={item.name}
                 onClick={() => handleNavClick(item.href)}
-                className="rounded-full px-4 py-2.5 text-sm text-ink transition-colors hover:bg-ink hover:text-paper"
+                className="flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm text-ink transition-colors hover:bg-ink hover:text-paper"
               >
                 {item.name}
+                {item.badge && <NavBadge label={item.badge} />}
               </button>
             ))}
           </div>
@@ -159,9 +169,10 @@ export default function Header() {
                 <button
                   key={item.name}
                   onClick={() => handleNavClick(item.href)}
-                  className="rounded-xl px-4 py-3 text-left font-display text-lg font-semibold text-ink transition-colors hover:bg-paper-deep"
+                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-left font-display text-lg font-semibold text-ink transition-colors hover:bg-paper-deep"
                 >
                   {item.name}
+                  {item.badge && <NavBadge label={item.badge} />}
                 </button>
               ))}
               {/* The palette's only other trigger is the desktop Search button
