@@ -1,0 +1,110 @@
+---
+title: "Leaving Vercel: My Sites Now Run on My Own Mac Mini"
+description: "Why I moved my portfolio, TalkToData and my music app off Vercel onto a 2014 Mac mini at home, how it is wired with Docker and a Cloudflare tunnel, and what broke on the way."
+date: "2026-11-30"
+tags: ["Self-Hosting", "Mac mini", "Docker", "Cloudflare"]
+readTime: "9 min read"
+slug: "leaving-vercel-for-my-own-mac-mini"
+---
+
+In one week in November I hit two free-tier walls at once. Vercel blocked my Hobby account for using too much Active CPU, and the Upstash Redis behind my sites ran out of its 500,000 free commands for the month.
+
+As far as I can tell, neither was people. Crawlers had found the artist pages on my music app and were walking them link by link, and every page they hit cost a function call and a few Redis reads. In one day they filled 250 MB of Redis with cached lookups.
+
+Free tiers are generous until a bot finds you. I could have paid, but I wanted a setup where a crawler costs me nothing except a bit of CPU on hardware I can see. So this site, rutwik.dev, now runs on a Mac mini in my flat. So do [TalkToData](https://talktodata.rutwik.dev/) and my music app. Nothing of mine is left on Vercel.
+
+## The machine
+
+It is a Late 2014 Mac mini: a dual-core Intel i5, 8 GB of RAM and a 500 GB SSD. macOS is gone and it runs Linux Mint with Docker. It is on Wi-Fi only, sleep is switched off, and nothing else in the flat depends on it.
+
+A few rules shaped everything after that:
+
+- Publish no ports. Nothing on the internet connects to the machine directly.
+- Cap every container's CPU and memory, so one busy site cannot starve the others.
+- Never build on the server. It only pulls finished images.
+- Keep the sites off my personal storage. The SSD is split, and app data lives on the system side.
+
+## A first stop on a Raspberry Pi
+
+The Mac mini was not the first home for these sites. For nine days they ran on a Raspberry Pi 5 that my flatmate already used for Docker and Pi-hole, the DNS server every device in the flat uses. He reviewed the design, set up a locked-down user for me and wrote the firewall rules, and I wrote the images, the data move and the deploy tooling.
+
+It worked, and most of what is in this post was built and tested there. Two things made it a stop rather than a home. First, the machine was not mine, so every change started with a message to him. Second, it answered DNS for the whole flat, so anything risky, like a reboot, would have taken everyone's internet down with it. The Pi also ran from an SD card, which is the most common way a Pi loses data. And its memory limits were fiction: the kernel booted with the memory cgroup disabled, so Docker dropped every cap in the compose file and said so in one line, "Limitation discarded", that is easy to scroll past. Fixing that needed a reboot, which brings us back to the flat's DNS. On the Mac mini the caps work, and `docker stats` shows each container against its limit.
+
+On 24 November everything moved to the Mac mini. Because the Pi setup had been careful, the move was mostly copying: the same images, the same Redis data, the same firewall rules, the same Cloudflare tunnel token, so no DNS record changed and visitors saw nothing. The one real change was the chip. The Pi is arm64 and the Mac mini is amd64, so each repo's image workflow moved from GitHub's arm64 runners to the regular x86 ones. One line per repo.
+
+## The shape of it
+
+```
+git push --> GitHub Actions (x86 runner) --> ghcr.io image
+                                                   | pull
+visitor  --> Cloudflare --> tunnel (opened by the Mac mini) --> container
+```
+
+Each repo has a Dockerfile and a workflow that builds the image on GitHub's runners in two to four minutes. The Mac mini only ever pulls.
+
+The apps are Next.js, so the images use Next's standalone output, a self-contained server with only the dependencies it needs. I put that behind a flag so `next start` keeps working exactly as before:
+
+```js
+// next.config.js
+output: process.env.BUILD_STANDALONE === '1' ? 'standalone' : undefined,
+```
+
+For traffic, a Cloudflare Tunnel container on the Mac mini opens an outbound connection to Cloudflare, and Cloudflare sends requests back down it. There is no port forwarding on the router and my home IP never appears in DNS. Each hostname maps to one container by name.
+
+For data, my sites use `@upstash/redis`, which speaks HTTP, not the Redis protocol. Instead of rewriting that code I run Redis 8 next to a small open-source proxy, `serverless-redis-http`, that answers the same HTTP API. The apps did not change at all: two environment variables now point at the proxy instead of Upstash. With everything moved, the Upstash store and TalkToData's hosted demo database were deleted, and the old Vercel projects no longer deploy from GitHub.
+
+For getting in from outside the flat, the Mac mini is on Tailscale, so I can SSH to it from anywhere without opening anything to the internet.
+
+## What broke on the way
+
+**Redis 7 refused the backup.** Upstash's export is RDB format version 14, and Redis 7 stops at "Can't handle RDB format version 14". Redis 8 loads it, so the fix was one line in the compose file.
+
+**Redis ignored the file anyway.** With append-only persistence turned on, Redis reads only its append-only files at startup and skips `dump.rdb` completely. Dropping the export in the data folder does nothing. The working order is to start Redis once with append-only off so it loads the dump, switch it on while running so it writes its own files from what it loaded, then start it normally. In short:
+
+```sh
+redis-server --appendonly no --dbfilename dump.rdb &
+redis-cli config set appendonly yes   # writes the append-only files from memory
+redis-cli shutdown nosave             # the real container finds them next start
+```
+
+**The sandbox had a side door.** TalkToData connects to whatever database a visitor types in, so it lives alone on its own Docker network with firewall rules that drop traffic to the home network. The catch is that Docker's `DOCKER-USER` chain only sees traffic being forwarded somewhere else. A packet from a container to the host's own address goes through the host's `INPUT` chain instead, so the container could still have reached the host's own services. It needed a second rule there. Both rules now load at boot from a small service. I tested them from inside the container: the host, the router and the other containers all time out, and the internet and the demo database still answer.
+
+**My status page locked me out.** More on that page below. Its first version refused every sign-in from a real browser. I had set `Referrer-Policy: no-referrer`, which makes browsers send `Origin: null` with form posts, and my check against cross-site posts rejected that. Every test I ran passed, because I tested with curl, and curl sends no Origin header at all. It now trusts the browser's `Sec-Fetch-Site` header first. Test forms in a browser.
+
+**Vercel Analytics stopped working.** Its script only works on Vercel. Behind the tunnel it returned a 404 on every page, so it went. The site's own analytics in Redis were already doing that job.
+
+A few smaller cuts: the standalone server needs `HOSTNAME=0.0.0.0`, or it listens only on the container's own ID; DNSSEC has to be switched off at the registrar before moving nameservers, or the domain stops resolving; and Google Fonts sometimes returns a font URL that Next 14's font loader cannot parse, so an image build fails now and then and passes on a rerun.
+
+## Pulling the plug
+
+Before trusting it, I pulled the power cable out with no screen attached and waited. It came back on its own: Wi-Fi, firewall rules, the containers and the tunnel, which took about 30 seconds to reconnect. Until it did, Cloudflare showed its own error page. It has restarted once more since, and every site came back with no help from me.
+
+## Backups that are not on the same disk
+
+Redis holds this site's visitor count and analytics, and nothing else has a copy. A cron job snapshots it every night at 3:40, checks the file is a readable Redis dump, and keeps 7 daily, 4 weekly and 12 monthly copies. With the music app's data in the same Redis, each one is tens of megabytes. I restored one into a scratch Redis on my laptop and got every key back before calling it done.
+
+Those snapshots do not stay on the machine. My laptop pulls them every hour over a read-only SSH key, and a second job copies them to a separate storage partition each night. A dead SSD would cost me at most an hour.
+
+## Deploys run themselves
+
+Vercel deploys on every push. Here, GitHub can build the image but has no way to tell the server to fetch it, because nothing can open a connection to it.
+
+So the Mac mini asks. Every five minutes a job checks for a new image of each site. If one changed, it restarts only that container and checks the public URL answers. Then it writes what it did to Redis so the status page can show it. A push to `main` is live within about ten minutes, with no command from me.
+
+Every image is also tagged with its commit, so rolling back means pinning a site to an older commit, which also parks it until I unpin it.
+
+The one failure I see is Wi-Fi. Now and then a pull from GitHub's registry times out. The job logs it and tries again five minutes later.
+
+## Watching it
+
+Vercel came with a dashboard. Now I have a small status page of my own, and it runs on Cloudflare Workers rather than at home, so when the Mac mini is down the page still loads and can say so.
+
+It checks on demand. Opening the page asks each site for its health route, GitHub for the newest commit and build, and Cloudflare for the tunnel and request counts. It shows whether each site runs what is on `main`, the server's load, temperature, memory and disk, and when the last backup finished. It also shows what only the host can see, like each container's state, the Wi-Fi signal and pending OS updates, from a snapshot the Mac mini writes every five minutes. The one thing that runs on a schedule is a daily check that emails me only when something is wrong: Redis down, a missed backup, low disk or a broken container.
+
+## Was it worth it
+
+The money side is easy. GitHub Actions is free on public repos, the image registry is free, Cloudflare's tunnel and Workers are on free plans, and the Mac mini was already sitting in the flat.
+
+Pages come back through Cloudflare in about 180 to 360 ms from where I sit. The Mac mini is twelve years old, but it copes: load sits around one on its four threads, it runs at about 47 °C, and it uses about 2.6 GB of its 8 GB with my sites and a few other things of mine running.
+
+What I gave up is real. The sites now depend on my flat's power and its Wi-Fi, and on one SSD in an old computer. But the machine is mine, so a reboot or a risky change is my call alone, and a crawler finding my music app again costs me nothing but a little CPU.

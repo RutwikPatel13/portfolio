@@ -52,6 +52,13 @@ const nextConfig = {
         destination: 'https://music.rutwik.dev',
         permanent: false,
       },
+      // The Vercel post was first published about the Raspberry Pi; it now
+      // tells the Mac mini story under a new slug. Keeps shared links working.
+      {
+        source: '/blog/leaving-vercel-for-a-raspberry-pi',
+        destination: '/blog/leaving-vercel-for-my-own-mac-mini',
+        permanent: false,
+      },
     ];
   },
 

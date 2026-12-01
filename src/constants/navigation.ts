@@ -5,6 +5,8 @@
 export interface NavItem {
   name: string;
   href: string;
+  /** A small tag beside the name, to point people at something just added. */
+  badge?: string;
 }
 
 export const navItems: NavItem[] = [
@@ -13,7 +15,7 @@ export const navItems: NavItem[] = [
   { name: 'Projects', href: '#projects' },
   // { name: 'Testimonials', href: '#testimonials' },
   { name: 'Publications', href: '#publications' },
-  { name: 'Blog', href: '/blog' },
+  { name: 'Blog', href: '/blog', badge: 'New' },
   { name: 'Contact', href: '#contact' },
 ];
 
