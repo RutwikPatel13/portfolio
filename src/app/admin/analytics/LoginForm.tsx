@@ -53,7 +53,7 @@ export default function LoginForm({ configured }: { configured: boolean }) {
               onChange={(e) => setToken(e.target.value)}
               placeholder="Password"
               autoFocus
-              className="w-full px-4 py-3 rounded-lg border border-border bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 transition-all"
+              className="w-full px-4 py-3 rounded-[10px] border border-[#D6D2C8] bg-white text-base text-foreground placeholder:text-muted-foreground outline-none focus:border-ink transition-colors"
             />
             {error && <p className="text-xs text-red-500">{error}</p>}
             <Button type="submit" size="lg" className="w-full" disabled={submitting || !token}>

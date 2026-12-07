@@ -128,3 +128,25 @@ export interface Testimonial {
 // Legacy alias for backward compatibility
 export type TimelineItem = Experience;
 
+
+// ====== Hero map ======
+// Written by scripts/build-hero-map.ts, read by the home page hero.
+
+export interface HeroMapData {
+  model: string;
+  /** Passage groups, indexed by HeroMapChunk.g. */
+  groups: string[];
+  /** Topic labels and where on the map (0..1) they sit. */
+  clusters: { label: string; at: [number, number]; size: number }[];
+  chunks: HeroMapChunk[];
+  /** Prepared questions with their cosine score against every chunk, in chunk order. */
+  questions: { q: string; sims: number[] }[];
+}
+
+export interface HeroMapChunk {
+  g: number;
+  /** Where the passage comes from: a company, project, paper or post. */
+  s: string;
+  t: string;
+  xy: [number, number];
+}

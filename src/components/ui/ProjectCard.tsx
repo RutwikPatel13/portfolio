@@ -5,9 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { VideoLightbox } from '@/components/ui/VideoLightbox';
-import { Barcode } from '@/components/ui/Barcode';
-import { PunchSlot } from '@/components/ui/Lanyard';
-import { ArrowUpRight, BookOpen, Play } from 'lucide-react';
+import { ArrowUpRight, Play } from 'lucide-react';
 import { track } from '@/lib/analytics-client';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/types';
@@ -15,8 +13,8 @@ import type { Project } from '@/types';
 interface ProjectCardProps {
   project: Project;
   index?: number;
-  /** Background behind the card, for the notches cut into the stub. */
-  notchColor?: string;
+  /** The wide layout: media on the left, text on the right. */
+  featured?: boolean;
 }
 
 // Generate live screenshot URL using Microlink API
@@ -35,15 +33,16 @@ function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 }
 
-const CATEGORY_TAGS: Record<string, { label: string; className: string }> = {
-  'data science': { label: 'DATA SCIENCE', className: 'bg-cardinal text-white' },
-  'web development': { label: 'WEB', className: 'bg-paper text-ink' },
-  ios: { label: 'IOS', className: 'bg-gold text-ink' },
-  systems: { label: 'SYSTEMS', className: 'bg-ink text-paper' },
-};
+// Where the project lives, from its link, for the small status line.
+function liveLabel(project: Project): string | null {
+  if (!project.isLive && !project.hasLiveDemo) return null;
+  const link = project.link ?? '';
+  if (link.includes('apps.apple.com')) return 'Live on the App Store';
+  if (link.includes('chromewebstore.google.com')) return 'Live on the Chrome Web Store';
+  return 'Live demo';
+}
 
-/** A project as an access pass: the launch video up top, a perforated stub below. */
-export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: ProjectCardProps) {
+export function ProjectCard({ project, index = 0, featured = false }: ProjectCardProps) {
   const { video } = project;
   const useLiveScreenshot = !video && project.hasLiveDemo && !!project.link;
 
@@ -56,7 +55,7 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
       : project.image;
 
   // SVGs (e.g. the miniredis thumbnail) and live microlink screenshots bypass
-  // the Next.js image optimizer — SVGs can't be re-encoded by it.
+  // the Next.js image optimizer, since SVGs can't be re-encoded by it.
   const isUnoptimized = useLiveScreenshot || imageSrc.endsWith('.svg');
 
   // Not every project has a case-study slug, so the title is the fallback
@@ -68,7 +67,7 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
 
   // The preview loop plays whenever the card is on screen, and pauses off it
   // so a page of cards is not decoding video nobody can see. Reduced motion
-  // keeps the poster still.
+  // keeps the poster still: the element stays, but the effect never plays it.
   const previewRef = useRef<HTMLVideoElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [previewPlaying, setPreviewPlaying] = useState(false);
@@ -94,11 +93,11 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
     };
   }, [previewEnabled]);
 
-  const passNumber = String(index + 1).padStart(2, '0');
-  const tag = CATEGORY_TAGS[project.category] ?? { label: project.category.toUpperCase(), className: 'bg-ink text-paper' };
-  // Titles carry a subtitle after a colon ("TalkToData: Natural Language SQL");
-  // the pass prints the name and leaves the rest to the description.
-  const [name] = project.title.split(':');
+  // Titles carry a subtitle after a colon ("TalkToData: Natural Language SQL").
+  const [name, ...rest] = project.title.split(':');
+  const subtitle = rest.join(':').trim();
+  const live = liveLabel(project);
+  const caseHref = project.caseStudy && project.slug ? `/projects/${project.slug}` : null;
 
   return (
     <motion.div
@@ -107,23 +106,27 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: (index % 3) * 0.08 }}
-      className="group flex flex-col rounded-[26px] bg-white shadow-[0_14px_30px_rgba(16,16,18,0.08)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_30px_60px_rgba(16,16,18,0.16)]"
+      className={cn(
+        'group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#D6D2C8] hover:shadow-[0_20px_40px_rgba(22,22,22,0.08)]',
+        featured && 'lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'
+      )}
     >
-      <PunchSlot />
-
       {/* The video's own 16:9 frame, so nothing in it is cropped */}
-      <div className="relative mx-3.5 aspect-video overflow-hidden rounded-2xl bg-ink">
+      <div className={cn('relative aspect-video overflow-hidden bg-paper-deep', featured && 'lg:aspect-auto lg:min-h-[440px]')}>
         <Image
           src={imageSrc}
           alt={project.imageAlt || `${project.title} - ${project.category} project by Rutwik Patel`}
           fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          sizes={featured ? '(max-width: 1024px) 100vw, 60vw' : '(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw'}
           loading="lazy"
           quality={80}
           unoptimized={isUnoptimized}
         />
-        {previewEnabled && (
+        {/* Rendered even under reduced motion, where it just never plays:
+            useReducedMotion is null on the server, so dropping the element
+            on the client would break hydration. */}
+        {video && (
           <video
             ref={previewRef}
             src={video.preview}
@@ -140,28 +143,16 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
             )}
           />
         )}
-        <span className={cn('absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 font-mono text-[11px] tracking-[0.08em]', tag.className)}>
-          {tag.label}
-        </span>
-        {(project.hasLiveDemo || project.isLive) && (
-          <span className="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-            </span>
-            Live
-          </span>
-        )}
         {video && (
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
             aria-label={`Watch the ${project.title} video, ${formatDuration(video.duration)}`}
-            className="absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1.5 text-xs font-semibold text-ink shadow-lg shadow-black/30 transition-transform hover:scale-105 active:scale-95"
+            className="absolute bottom-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-ink shadow-sm transition-colors hover:bg-white"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             Watch
-            <span className="font-normal tabular-nums text-ink/70">{formatDuration(video.duration)}</span>
+            <span className="font-normal tabular-nums text-taupe">{formatDuration(video.duration)}</span>
           </button>
         )}
       </div>
@@ -176,30 +167,49 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
         />
       )}
 
-      {/* Project Info */}
-      <div className="flex flex-1 flex-col gap-2 px-5 pb-4 pt-4">
-        <h3 className="font-display text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ink">{name}</h3>
-        <p className="line-clamp-3 text-[15px] leading-relaxed text-[#3B3833]">{project.description || project.category}</p>
+      <div className={cn('flex flex-1 flex-col gap-2.5 px-[22px] pb-[22px] pt-5', featured && 'lg:justify-center lg:gap-4 lg:p-10')}>
+        {featured && live && (
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-live">
+            <span className="h-2 w-2 rounded-full bg-live" />
+            {live}
+          </span>
+        )}
+        <div className={cn('flex items-baseline justify-between gap-3', featured && 'flex-col gap-1.5')}>
+          <h3 className={cn('font-semibold text-ink', featured ? 'text-[32px] font-bold leading-[1.1] tracking-[-0.02em]' : 'text-xl')}>
+            {caseHref ? (
+              <Link href={caseHref} onClick={() => track('project_open', trackingId)} className="hover:text-cardinal">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h3>
+          {featured
+            ? subtitle && <p className="text-[17px] text-taupe">{subtitle}</p>
+            : live && <span className="shrink-0 text-[13px] text-[#8A867D]">{live}</span>}
+        </div>
+        <p className={cn('leading-relaxed text-ink-soft', featured ? 'text-base' : 'line-clamp-3 text-[15px]')}>
+          {project.description || project.category}
+        </p>
 
         {project.tech && project.tech.length > 0 && (
-          <div className="mt-auto flex flex-wrap gap-1.5 pt-1.5">
-            {project.tech.slice(0, 4).map((tech) => (
-              <span key={tech} className="rounded-full bg-paper px-2.5 py-1 text-xs text-ink">
+          <div className="flex flex-wrap gap-1.5">
+            {project.tech.slice(0, featured ? 6 : 4).map((tech) => (
+              <span key={tech} className="rounded-md bg-paper-deep px-2.5 py-1 text-[13px] text-ink-soft">
                 {tech}
               </span>
             ))}
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 pt-2">
-          {project.caseStudy && project.slug && (
+        <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 pt-2">
+          {caseHref && (
             <Link
-              href={`/projects/${project.slug}`}
+              href={caseHref}
               onClick={() => track('project_open', trackingId)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-cardinal"
+              className="inline-flex min-h-10 items-center text-[15px] font-semibold text-cardinal hover:underline"
             >
-              <BookOpen className="h-4 w-4" />
-              Case study
+              Read the case study →
             </Link>
           )}
           {project.link && (
@@ -208,21 +218,13 @@ export function ProjectCard({ project, index = 0, notchColor = '#F3F0E8' }: Proj
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track('project_external', trackingId)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-ink px-4 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
+              className="inline-flex min-h-10 items-center gap-1 text-[15px] font-medium text-ink hover:text-cardinal"
             >
-              View
+              {caseHref ? 'Visit' : 'View project'}
               <ArrowUpRight className="h-4 w-4" />
             </a>
           )}
         </div>
-      </div>
-
-      {/* The tear-off stub */}
-      <div className="relative flex items-center justify-between gap-3 border-t-2 border-dashed border-[#CFC7B6] px-5 py-3.5">
-        <span aria-hidden="true" className="absolute -left-3 -top-3 h-6 w-6 rounded-full" style={{ backgroundColor: notchColor }} />
-        <span aria-hidden="true" className="absolute -right-3 -top-3 h-6 w-6 rounded-full" style={{ backgroundColor: notchColor }} />
-        <span className="font-mono text-xs tracking-[0.1em] text-taupe">PASS No. {passNumber}</span>
-        <Barcode value={`PASS-${passNumber}`} />
       </div>
     </motion.div>
   );

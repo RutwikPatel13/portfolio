@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Instrument_Serif } from 'next/font/google';
-import { GeistSans } from 'geist/font/sans';
+import { Inter } from 'next/font/google';
 import { GeistMono } from 'geist/font/mono';
 import Script from 'next/script';
 import { MotionConfig } from 'motion/react';
@@ -11,26 +10,15 @@ import CommandPalette from '@/components/ui/CommandPalette';
 import SiteAnalytics from '@/components/analytics/SiteAnalytics';
 import '@/styles/globals.css';
 
-// Geist (body and mono) comes from the geist package, which self-hosts it
+// Geist Mono (code) comes from the geist package, which self-hosts it
 // through next/font/local; Next 14's Google font list does not include it.
 
-// Display face for headings and the big badge type.
-const bricolage = Bricolage_Grotesque({
+// Inter is the one face for body and headings in the clean design.
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '600', '800'],
-  variable: '--font-bricolage',
+  variable: '--font-inter',
   display: 'swap', // Prevent FOIT (Flash of Invisible Text)
   preload: true,
-});
-
-// Only ever set in italic, for the one accent word in each heading.
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-instrument',
-  display: 'swap',
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -120,13 +108,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   // TEMPORARILY HIDDEN (2026-10-06): dark mode is off while the site uses the
-  // ID badge design, so the browser bar matches the paper in both OS modes.
+  // paper design, so the browser bar matches the paper in both OS modes.
   // Original:
   // themeColor: [
   //   { media: '(prefers-color-scheme: light)', color: '#ffffff' },
   //   { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
   // ],
-  themeColor: '#F3F0E8',
+  themeColor: '#F7F6F2',
 };
 
 export default function RootLayout({
@@ -344,7 +332,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${GeistSans.variable} ${GeistMono.variable} ${bricolage.variable} ${instrumentSerif.variable} font-sans antialiased`}
+        className={`${inter.variable} ${GeistMono.variable} font-sans antialiased`}
       >
         <a href="#main-content" className="skip-to-content">Skip to content</a>
         <MotionConfig reducedMotion="user">

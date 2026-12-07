@@ -1,22 +1,11 @@
 'use client';
 
-import Link from 'next/link';
-import { Linkedin, Github, Mail } from 'lucide-react';
 import { useCurrentYear } from '@/hooks/useCurrentYear';
 
-const socialLinks = [
-  { icon: Linkedin, label: 'LinkedIn', href: 'https://www.linkedin.com/in/rutwikpatel13' },
-  { icon: Github, label: 'GitHub', href: 'https://github.com/RutwikPatel13' },
-  { icon: Mail, label: 'Email', href: 'mailto:me.rutwik@gmail.com' },
-];
-
-const navLinks = [
-  { name: 'About', href: '/#about' },
-  { name: 'Experience', href: '/#experience' },
-  { name: 'Projects', href: '/#projects' },
-  { name: 'Publications', href: '/#publications' },
-  { name: 'Blog', href: '/blog' },
-  { name: 'Ask my AI', href: '/ai' },
+const links = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rutwikpatel13' },
+  { label: 'GitHub', href: 'https://github.com/RutwikPatel13' },
+  { label: 'Email', href: 'mailto:me.rutwik@gmail.com' },
 ];
 
 export default function Footer() {
@@ -25,38 +14,30 @@ export default function Footer() {
   const currentYear = useCurrentYear();
 
   return (
-    <footer className="border-t border-white/10 bg-ink text-paper">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-4 py-8 sm:px-6">
-        <div className="flex flex-col gap-1">
-          <Link href="/" className="font-display text-lg font-extrabold tracking-[-0.02em] text-paper">
-            rutwik.dev
-          </Link>
-          <p className="font-mono text-xs tracking-[0.08em] text-[#A8A296]">
-            © {currentYear && `${currentYear} `}RUTWIK PATEL · FOCUSED ON IMPACT, NOT JUST CODE
-          </p>
-        </div>
-
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-          {navLinks.map((link) => (
-            <a key={link.name} href={link.href} className="text-[15px] text-[#CFC9BD] transition-colors hover:text-gold">
-              {link.name}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex gap-2">
-          {socialLinks.map((link) => (
+    <footer className="mx-auto max-w-[1368px] px-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pb-9 pt-7 text-sm text-taupe">
+        <span>© {currentYear && `${currentYear} `}Rutwik Patel</span>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {links.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-[#CFC9BD] transition-colors hover:border-gold hover:text-gold"
-              aria-label={link.label}
+              target={link.href.startsWith('http') ? '_blank' : undefined}
+              rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+              className="flex min-h-11 items-center transition-colors hover:text-ink"
             >
-              <link.icon className="h-4 w-4" />
+              {link.label}
             </a>
           ))}
+          <a
+            href="https://status.rutwik.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-11 items-center gap-2 transition-colors hover:text-ink"
+          >
+            <span className="h-[7px] w-[7px] rounded-full bg-live" aria-hidden="true" />
+            Served from a Mac mini at home · status
+          </a>
         </div>
       </div>
     </footer>

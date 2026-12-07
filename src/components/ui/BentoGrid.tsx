@@ -71,7 +71,7 @@ export function BentoCard({
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
       className={cn(
-        'relative overflow-hidden rounded-3xl border border-line bg-white p-6 shadow-[0_10px_24px_rgba(16,16,18,0.06)] transition-colors hover:border-[#C9C1B0]',
+        'relative overflow-hidden rounded-2xl border border-line bg-white p-6 transition-colors hover:border-[#D6D2C8]',
         colSpanClasses[colSpan],
         rowSpanClasses[rowSpan],
         className

@@ -35,20 +35,25 @@ const config: Config = {
           DEFAULT: 'var(--primary)',
           foreground: 'var(--primary-foreground)',
         },
-        // The ID badge palette: paper, ink, and the USC cardinal and gold.
-        paper: { DEFAULT: '#F3F0E8', deep: '#E9E4D8' },
-        ink: { DEFAULT: '#101012', soft: '#1A1A1D' },
-        taupe: '#5E5950',
-        line: '#D8D1C2',
-        cardinal: { DEFAULT: '#C8102E', deep: '#990000' },
-        gold: '#FFCC00',
+        // The clean palette: warm paper, ink, one burnt-orange accent, and the
+        // green that marks something live. The old badge names are kept so the
+        // components that use them pick up the new colors.
+        paper: { DEFAULT: '#F7F6F2', deep: '#ECE9E2' },
+        ink: { DEFAULT: '#161616', soft: '#2A2926' },
+        taupe: '#6E6B64',
+        line: '#E6E3DB',
+        cardinal: { DEFAULT: '#C2410C', deep: '#9A3412' },
+        gold: '#F5A97F',
+        live: '#2F9E62',
       },
       fontFamily: {
-        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
+        // One family everywhere. heading, display and serif stay as names so
+        // older classes keep working; they all resolve to Inter now.
+        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
-        heading: ['var(--font-bricolage)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-bricolage)', 'system-ui', 'sans-serif'],
-        serif: ['var(--font-instrument)', 'Georgia', 'serif'],
+        heading: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-inter)', 'system-ui', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fade-in 0.5s ease-out forwards',

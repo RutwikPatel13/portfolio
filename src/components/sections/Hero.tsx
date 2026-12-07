@@ -1,97 +1,172 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Download, MapPin } from 'lucide-react';
-import { IdBadge } from '@/components/ui/IdBadge';
-import { Lanyard } from '@/components/ui/Lanyard';
-import { publications } from '@/data/content';
-import { siteConfig } from '@/constants';
+import { cn } from '@/lib/utils';
 import { track } from '@/lib/analytics-client';
-import {
-  INITIAL_SUGGESTION_TOPICS,
-  TOPIC_COMMANDS,
-  buildTopicQuestion,
-} from '@/lib/chat-prompts';
+import mapData from '@/data/hero-map.json';
+import type { HeroMapData } from '@/types';
+import { HeroMap, topMatches } from './HeroMap';
 
-const ieeePapers = publications.filter((p) => p.publisher === 'IEEE').length;
+const DATA = mapData as HeroMapData;
+
+/** The questions shown as chips; autoplay rotates through them. */
+const CHIPS = [0, 1, 2, 4];
+const AUTOPLAY_MS = 6500;
+/** After a click, autoplay waits this long before moving on again. */
+const HOLD_MS = 15000;
+
+const STOP = new Set(['the', 'and', 'does', 'did', 'has', 'his', 'him', 'what', 'how', 'why', 'with', 'about', 'tell', 'any', 'this', 'that', 'for', 'are', 'was', 'who', 'is', 'he', 'me', 'of', 'on', 'in', 'to', 'a']);
+const words = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
+
+/** Prepared questions that share words with what was typed, best first. */
+function suggest(typed: string) {
+  const want = words(typed);
+  if (!want.length) return [];
+  const lower = typed.toLowerCase().trim();
+  return DATA.questions
+    .map((x, i) => {
+      const have = words(x.q);
+      const hits = want.filter((t) => have.some((w) => w.startsWith(t) || t.startsWith(w))).length;
+      return { i, score: hits + (x.q.toLowerCase().includes(lower) ? 2 : 0) };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, 4);
+}
+
+/** "Projects · PR Lens", or just "Skills" when the source is the group itself. */
+function whereFrom(g: number, s: string) {
+  const src = s.split(':')[0].replace(/,.*$/, '');
+  return src === DATA.groups[g] ? src : `${DATA.groups[g]} · ${src}`;
+}
 
 export default function Hero() {
   const router = useRouter();
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [typed, setTyped] = useState('');
+  const [highlight, setHighlight] = useState(-1);
+  const heldAt = useRef(0);
+  const hovering = useRef(false);
+  const typing = useRef(false);
+  typing.current = typed.length > 0;
+  const [still, setStill] = useState(false);
 
-  // The /ai page sends ?q= as its first message; an empty box just opens the chat.
-  const askAI = (q: string) => {
-    const trimmed = q.trim();
-    router.push(trimmed ? `/ai?q=${encodeURIComponent(trimmed)}` : '/ai');
+  // ====== Autoplay: rotate the example questions until someone interacts ======
+  useEffect(() => {
+    setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const id = setInterval(() => {
+      if (document.hidden || hovering.current || typing.current) return;
+      if (performance.now() - heldAt.current < HOLD_MS) return;
+      setAuto(true);
+      setQuestion((q) => CHIPS[(CHIPS.indexOf(q) + 1) % CHIPS.length]);
+    }, AUTOPLAY_MS);
+    return () => clearInterval(id);
+  }, []);
+
+  const show = (i: number, source: string) => {
+    heldAt.current = performance.now();
+    setAuto(false);
+    setQuestion(i);
+    setTyped('');
+    track('chat_topic', `hero_map:${source}`);
   };
 
+  // Enter sends the question to the chat for a real answer; the map only
+  // knows the prepared questions.
   const handleAsk = (e: FormEvent) => {
     e.preventDefault();
+    const q = typed.trim();
     track('chat_topic', 'hero_question');
-    askAI(question);
+    router.push(q ? `/ai?q=${encodeURIComponent(q)}` : '/ai');
   };
 
-  return (
-    <section className="bg-dots relative overflow-hidden bg-paper pt-[72px]">
-      <div className="mx-auto flex max-w-[1320px] flex-col items-center gap-12 px-4 pb-20 pt-6 sm:px-6 lg:flex-row lg:items-center lg:justify-center lg:gap-12">
-        {/* The badge, hanging from a lanyard that runs off the top of the page */}
-        <motion.div
-          initial={{ opacity: 0, y: -40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}
-          className="order-1 flex shrink-0 flex-col items-center lg:order-2"
-        >
-          {/* Hangs from the bottom edge of the header rather than through it. */}
-          <Lanyard length={120} label="RUTWIK.DEV · ALL ACCESS" className="-mt-6" />
-          <div className="-mt-1 animate-sway [transform-origin:50%_-200px]">
-            <IdBadge />
-          </div>
-          <span className="mt-5 font-mono text-xs uppercase tracking-[0.12em] text-taupe">
-            <span className="hidden md:inline">Move to tilt · </span>Click to flip
-          </span>
-        </motion.div>
+  const suggestions = useMemo(() => (typed.trim() ? suggest(typed) : []), [typed]);
+  const sims = DATA.questions[question].sims;
+  const top = topMatches(sims);
+  const lo = Math.min(...sims);
+  const hi = Math.max(...sims);
+  const asked = DATA.questions[question].q;
 
-        {/* Who */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-          className="order-2 flex w-full max-w-[460px] flex-col gap-6 lg:order-1"
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-600/25 bg-emerald-600/10 px-3 py-1 text-sm text-emerald-700">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-              </span>
-              Open to opportunities
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-sm text-taupe">
-              <MapPin className="h-3.5 w-3.5" />
-              {siteConfig.author.location}
-            </span>
-          </div>
-          <h1 className="font-display text-[clamp(44px,5.6vw,84px)] font-extrabold leading-[0.9] tracking-[-0.05em] text-ink">
-            <span className="mb-4 block font-mono text-[13px] font-normal uppercase tracking-[0.12em] text-taupe">
-              {siteConfig.name}
-            </span>
-            Software &amp;{' '}
-            <span className="font-serif font-normal italic tracking-[-0.02em] text-cardinal">Infrastructure</span>{' '}
-            Engineer.
+  return (
+    <section className="bg-paper pt-[76px]">
+      <div className="mx-auto grid max-w-[1368px] items-center gap-9 px-4 pb-16 pt-6 sm:px-6 lg:min-h-[calc(100svh-76px)] lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-12 lg:pb-12">
+        {/* ====== Left: who I am, and the question box ====== */}
+        <div className="flex flex-col gap-[22px]">
+          <span className="text-sm font-medium tracking-[0.06em] text-taupe">RUTWIK PATEL · APPLIED AI · BACKEND · INFRA</span>
+          <h1 className="text-[40px] font-bold leading-[1.02] tracking-[-0.035em] text-ink lg:text-[60px]">
+            Software &amp; Infrastructure Engineer.
           </h1>
-          <p className="text-lg leading-relaxed text-[#2C2925] sm:text-[19px]">
-            Backend, cloud infrastructure and applied AI. MS CS from USC, engineering roles at Sigma Computing and
-            World Salon, and published in IEEE.
-          </p>
-          <div className="flex flex-wrap gap-2.5">
+          <form onSubmit={handleAsk} className="mt-1.5 flex flex-col gap-3">
+            <label htmlFor="hero-ask" className="text-[15px] font-semibold text-ink">
+              Ask my portfolio anything
+            </label>
+            <div className="relative">
+              <div className="flex gap-2">
+                <input
+                  id="hero-ask"
+                  type="text"
+                  autoComplete="off"
+                  value={typed}
+                  maxLength={2000}
+                  onChange={(e) => setTyped(e.target.value)}
+                  placeholder="Ask about my work, projects or setup"
+                  className="h-12 min-w-0 flex-1 rounded-[10px] border border-[#D6D2C9] bg-white px-3.5 text-base text-ink placeholder:text-[#8A867D] focus:border-ink focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="h-12 shrink-0 rounded-[10px] bg-ink px-5 text-[15px] font-semibold text-white transition-colors hover:bg-ink-soft"
+                >
+                  Ask
+                </button>
+              </div>
+              {suggestions.length > 0 && (
+                <div className="absolute left-0 right-[72px] top-[54px] z-10 rounded-[10px] border border-[#E0DCD3] bg-white py-1.5 shadow-[0_10px_28px_rgba(22,22,22,0.08)]">
+                  <span className="block px-3.5 pb-1 pt-1 text-xs text-[#8A867D]">Show on the map</span>
+                  {suggestions.map((s) => (
+                    <button
+                      key={s.i}
+                      type="button"
+                      onClick={() => show(s.i, 'suggestion')}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[15px] text-ink hover:bg-[#F4F2EC]"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cardinal" aria-hidden="true" />
+                      {DATA.questions[s.i].q}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {CHIPS.map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => show(i, 'chip')}
+                  aria-pressed={i === question}
+                  className={cn(
+                    'relative overflow-hidden rounded-full border px-3 py-[7px] text-left text-sm leading-[1.2] transition-colors',
+                    i === question
+                      ? 'border-cardinal bg-[#FFF7F2] text-cardinal'
+                      : 'border-[#DDD9D0] bg-white text-[#3D3B37] hover:border-ink hover:text-ink',
+                    // The thin line that fills while autoplay waits to move on.
+                    i === question && auto && !still && 'hero-chip-auto'
+                  )}
+                >
+                  {DATA.questions[i].q}
+                </button>
+              ))}
+            </div>
+          </form>
+          <div className="mt-1 flex flex-wrap gap-2.5">
             <a
               href="#projects"
-              className="inline-flex h-[50px] items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper transition-colors hover:bg-ink-soft"
+              className="inline-flex h-[46px] items-center rounded-[10px] bg-ink px-5 text-[15px] font-semibold text-white transition-colors hover:bg-ink-soft"
             >
               See my work
-              <ArrowRight className="h-4 w-4" />
             </a>
             {/* A plain anchor, not next/link: Link prefetches its href as a
                 route, and /resume.pdf is a static file, so every homepage
@@ -101,80 +176,81 @@ export default function Hero() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track('resume_download', 'hero')}
-              className="inline-flex h-[50px] items-center gap-2 rounded-full border-[1.5px] border-ink px-6 font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
+              className="inline-flex h-[46px] items-center rounded-[10px] border border-[#D6D2C9] bg-white px-5 text-[15px] font-semibold text-ink transition-colors hover:border-ink"
             >
-              <Download className="h-4 w-4" />
               Resume
             </a>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Ask, and the stamps */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.5 }}
-          className="order-3 flex w-full max-w-[380px] flex-col gap-5"
-        >
-          <form
-            onSubmit={handleAsk}
-            className="flex flex-col gap-3 rounded-3xl border border-line bg-white p-5 shadow-[0_16px_40px_rgba(16,16,18,0.08)]"
-          >
-            <label htmlFor="hero-ask" className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-ink">
-              Ask the badge holder
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="hero-ask"
-                type="text"
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                maxLength={2000}
-                placeholder='Try "Tell me about Sigma"'
-                className="h-12 min-w-0 flex-1 rounded-[14px] border border-[#CFC7B6] bg-[#F7F5EF] px-3.5 text-base text-ink placeholder:text-taupe focus:border-ink focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Ask"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-ink text-paper transition-colors hover:bg-cardinal"
-              >
-                <ArrowRight className="h-[18px] w-[18px]" />
-              </button>
+        {/* ====== Right: the map of everything on this site ====== */}
+        <div className="flex min-w-0 flex-col">
+          <div className="rounded-[14px] border border-line bg-[#FBFAF7]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#ECE9E2] px-4 py-3 text-[13px] text-taupe">
+              <span className="font-semibold text-ink">This site, mapped by meaning</span>
+              <span className="hidden items-center gap-3.5 sm:flex">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-[7px] w-[7px] rounded-full bg-ink-soft" />
+                  passage
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full border-[1.5px] border-ink" />
+                  question
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-[7px] w-[7px] rounded-full bg-cardinal" />
+                  closest
+                </span>
+              </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {INITIAL_SUGGESTION_TOPICS.map((topic, i) => (
-                <button
-                  key={topic}
-                  type="button"
-                  title={topic}
-                  onClick={() => {
-                    track('chat_topic', `hero:${topic}`);
-                    askAI(buildTopicQuestion(topic));
-                  }}
-                  className="min-h-9 rounded-full border border-line px-3 font-mono text-xs text-taupe transition-colors hover:border-cardinal hover:text-cardinal"
-                >
-                  {TOPIC_COMMANDS[i]}
-                </button>
-              ))}
-            </div>
-            <span className="text-[13px] text-taupe">Answers come from my portfolio, with project and role cards.</span>
-          </form>
-          <div className="flex flex-wrap gap-3">
-            <Stamp value="60+" label={'ENTERPRISE\nORGS'} className="-rotate-[10deg] border-2 border-dashed border-cardinal text-cardinal" />
-            <Stamp value="130+" label={'EVENTS\nSHIPPED'} className="rotate-6 border-2 border-dashed border-ink text-ink" />
-            <Stamp value="IEEE" label={`PUBLISHED\n${ieeePapers === 2 ? 'TWICE' : `${ieeePapers}X`}`} className="-rotate-[4deg] bg-gold text-ink" />
+            <HeroMap
+              data={DATA}
+              question={question}
+              highlight={highlight}
+              onHoverChange={(h) => {
+                hovering.current = h;
+              }}
+            />
+            <p className="border-t border-[#ECE9E2] px-4 py-2.5 text-[13px] leading-normal text-[#8A867D]">
+              Each dot is a passage on this site, embedded with Gemini. Darker is closer to the question.
+            </p>
           </div>
-        </motion.div>
+          <div className="flex items-baseline justify-between gap-4 pb-1.5 pt-4 text-[13px] text-[#8A867D]">
+            <span className="truncate">Closest to “{asked}”</span>
+            <Link href={`/ai?q=${encodeURIComponent(asked)}`} className="shrink-0 font-medium text-cardinal hover:underline">
+              Get a full answer →
+            </Link>
+          </div>
+          <ol aria-live="polite">
+            {top.map((h, k) => {
+              const c = DATA.chunks[h.i];
+              return (
+                <li
+                  key={h.i}
+                  onPointerEnter={() => setHighlight(h.i)}
+                  onPointerLeave={() => setHighlight(-1)}
+                  className="group grid grid-cols-[18px_minmax(0,1fr)_64px] items-center gap-3 border-t border-[#ECE9E2] py-[11px] hover:bg-[#FBFAF7]"
+                >
+                  <span className="text-[13px] font-semibold text-cardinal">{k + 1}</span>
+                  <span className="flex min-w-0 flex-col gap-[3px]">
+                    <span className="truncate text-sm leading-[1.4] text-ink group-hover:text-cardinal">{c.t}</span>
+                    <span className="truncate text-xs text-[#8A867D]">{whereFrom(c.g, c.s)}</span>
+                  </span>
+                  <span className="flex flex-col items-end gap-1">
+                    <span className="text-[13px] font-semibold text-ink">{h.s.toFixed(2)}</span>
+                    <span className="h-[3px] w-14 rounded-sm bg-[#ECE9E2]">
+                      <span
+                        className="block h-[3px] rounded-sm bg-cardinal"
+                        style={{ width: `${Math.round(((h.s - lo) / (hi - lo || 1)) * 100)}%` }}
+                      />
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </section>
-  );
-}
-
-function Stamp({ value, label, className }: { value: string; label: string; className: string }) {
-  return (
-    <span className={`flex h-[116px] w-[116px] flex-col items-center justify-center rounded-full text-center ${className}`}>
-      <span className="font-display text-3xl font-extrabold leading-none tracking-[-0.04em]">{value}</span>
-      <span className="mt-1 whitespace-pre-line font-mono text-[10px] tracking-[0.08em]">{label}</span>
-    </span>
   );
 }
