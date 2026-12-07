@@ -17,7 +17,7 @@ export const siteConfig = {
   author: {
     name: 'Rutwik Patel',
     email: 'me.rutwik@gmail.com',
-    location: 'San Francisco, CA',
+    location: 'Sunnyvale, CA',
   },
 } as const;
 

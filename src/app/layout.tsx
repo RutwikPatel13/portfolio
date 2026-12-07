@@ -164,7 +164,7 @@ export default function RootLayout({
                   email: 'me.rutwik@gmail.com',
                   address: {
                     '@type': 'PostalAddress',
-                    addressLocality: 'San Francisco',
+                    addressLocality: 'Sunnyvale',
                     addressRegion: 'CA',
                     addressCountry: 'US',
                   },
@@ -230,7 +230,7 @@ export default function RootLayout({
                     {
                       '@type': 'OrganizationRole',
                       memberOf: { '@type': 'Organization', name: 'Sigma Computing', description: 'Series D startup valued at $1B+' },
-                      roleName: 'Software Engineer Intern',
+                      roleName: 'Software Engineer',
                       startDate: '2025-09',
                       endDate: '2025-12',
                       description: 'Delivered 4 production features end-to-end (condition-based formula visualization, Form v2, headers, navigation) now used by 60+ enterprise organizations. Optimized large data-grid rendering with memoization and virtualization; wrote Cypress end-to-end tests.',
@@ -248,7 +248,6 @@ export default function RootLayout({
                       memberOf: { '@type': 'Organization', name: 'USC Marshall School of Business' },
                       roleName: 'AI Engineer (Research Assistant)',
                       startDate: '2026-01',
-                      endDate: '2026-05',
                       description: 'Built a RAG-based semantic search and chat platform over 10K+ vector embeddings, letting 30+ researchers query 500GB+ of sustainability disclosures in natural language. Developed schema-guided LLM extraction pipelines with citation grounding and a feedback loop; cut 15+ hours per week of manual review.',
                     },
                     {

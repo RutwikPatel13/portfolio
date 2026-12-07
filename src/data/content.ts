@@ -116,7 +116,7 @@ export const experience: Experience[] = [
   {
     company: 'USC Marshall School of Business, Los Angeles, CA',
     title: 'AI Engineer (Research Assistant)',
-    period: 'Jan 2026 - May 2026',
+    period: 'Jan 2026 - Present',
     description: [
       'Built a RAG-based semantic search and chat platform in Python and LangChain over 10K+ OpenAI embeddings stored in Chroma, letting researchers query 500GB+ of structured and unstructured sustainability disclosures in natural language.',
       'Developed chunking and schema-guided LLM pipelines that extract structured ESG fields from unstructured disclosures.',
@@ -127,7 +127,7 @@ export const experience: Experience[] = [
   },
   {
     company: 'Sigma Computing, New York, NY',
-    title: 'Software Engineer Intern',
+    title: 'Software Engineer',
     period: 'Sept 2025 - Dec 2025',
     description: [
       'Delivered four production features end-to-end in React and TypeScript, owning implementation, testing, and deployment. They include a condition-based formula visualization tool, Form v2, headers, and navigation used by 60+ enterprise organizations.',
