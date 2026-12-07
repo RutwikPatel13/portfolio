@@ -21,10 +21,13 @@ const STOP = new Set(['the', 'and', 'does', 'did', 'has', 'his', 'him', 'what', 
 const words = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
 
-/** Prepared questions that share words with what was typed, best first. */
+/**
+ * Prepared questions that share words with what was typed, best first. Text
+ * made only of filler words ("what", "how does") still matches questions that
+ * contain it, so the list does not vanish the moment "wh" becomes "what".
+ */
 function suggest(typed: string) {
   const want = words(typed);
-  if (!want.length) return [];
   const lower = typed.toLowerCase().trim();
   return DATA.questions
     .map((x, i) => {
@@ -54,7 +57,6 @@ export default function Hero() {
   const typing = useRef(false);
   typing.current = typed.length > 0;
   const [still, setStill] = useState(false);
-  const mapRef = useRef<HTMLDivElement>(null);
 
   // ====== Autoplay: rotate the example questions until someone interacts ======
   useEffect(() => {
@@ -76,15 +78,11 @@ export default function Hero() {
     track('chat_topic', `hero_map:${source}`);
   };
 
-  // A suggestion only changes the map. On a phone the map is below the
-  // screen, so without this the tap looked like it did nothing. On desktop
-  // the map is already beside the box and in view, so nothing moves.
-  const showSuggestion = (i: number) => {
-    show(i, 'suggestion');
-    const map = mapRef.current;
-    if (map && map.getBoundingClientRect().top > window.innerHeight / 2) {
-      map.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-    }
+  // Picking a suggestion asks it, like typing it and pressing Ask. It used to
+  // only switch the map, which read as the click doing nothing.
+  const askSuggestion = (i: number) => {
+    track('chat_topic', 'hero_suggestion');
+    router.push(`/ai?q=${encodeURIComponent(DATA.questions[i].q)}`);
   };
 
   // Enter sends the question to the chat for a real answer; the map only
@@ -137,12 +135,12 @@ export default function Hero() {
               </div>
               {suggestions.length > 0 && (
                 <div className="absolute left-0 right-[72px] top-[54px] z-10 rounded-[10px] border border-[#E0DCD3] bg-white py-1.5 shadow-[0_10px_28px_rgba(22,22,22,0.08)]">
-                  <span className="block px-3.5 pb-1 pt-1 text-xs text-[#8A867D]">Show on the map</span>
+                  <span className="block px-3.5 pb-1 pt-1 text-xs text-[#8A867D]">Ask my AI</span>
                   {suggestions.map((s) => (
                     <button
                       key={s.i}
                       type="button"
-                      onClick={() => showSuggestion(s.i)}
+                      onClick={() => askSuggestion(s.i)}
                       className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[15px] text-ink hover:bg-[#F4F2EC]"
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cardinal" aria-hidden="true" />
@@ -196,7 +194,7 @@ export default function Hero() {
         </div>
 
         {/* ====== Right: the map of everything on this site ====== */}
-        <div ref={mapRef} className="flex min-w-0 scroll-mt-4 flex-col">
+        <div className="flex min-w-0 flex-col">
           <div className="rounded-[14px] border border-line bg-[#FBFAF7]">
             <div className="flex items-center justify-between gap-3 border-b border-[#ECE9E2] px-4 py-3 text-[13px] text-taupe">
               <span className="font-semibold text-ink">This site, mapped by meaning</span>
