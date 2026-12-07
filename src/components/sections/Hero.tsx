@@ -14,8 +14,6 @@ const DATA = mapData as HeroMapData;
 /** The questions shown as chips; autoplay rotates through them. */
 const CHIPS = [0, 1, 2, 4];
 const AUTOPLAY_MS = 6500;
-/** After a click, autoplay waits this long before moving on again. */
-const HOLD_MS = 15000;
 
 const STOP = new Set(['the', 'and', 'does', 'did', 'has', 'his', 'him', 'what', 'how', 'why', 'with', 'about', 'tell', 'any', 'this', 'that', 'for', 'are', 'was', 'who', 'is', 'he', 'me', 'of', 'on', 'in', 'to', 'a']);
 const words = (s: string) =>
@@ -52,7 +50,6 @@ export default function Hero() {
   const [auto, setAuto] = useState(true);
   const [typed, setTyped] = useState('');
   const [highlight, setHighlight] = useState(-1);
-  const heldAt = useRef(0);
   const hovering = useRef(false);
   const typing = useRef(false);
   typing.current = typed.length > 0;
@@ -63,25 +60,17 @@ export default function Hero() {
     setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const id = setInterval(() => {
       if (document.hidden || hovering.current || typing.current) return;
-      if (performance.now() - heldAt.current < HOLD_MS) return;
       setAuto(true);
       setQuestion((q) => CHIPS[(CHIPS.indexOf(q) + 1) % CHIPS.length]);
     }, AUTOPLAY_MS);
     return () => clearInterval(id);
   }, []);
 
-  const show = (i: number, source: string) => {
-    heldAt.current = performance.now();
-    setAuto(false);
-    setQuestion(i);
-    setTyped('');
-    track('chat_topic', `hero_map:${source}`);
-  };
-
-  // Picking a suggestion asks it, like typing it and pressing Ask. It used to
-  // only switch the map, which read as the click doing nothing.
-  const askSuggestion = (i: number) => {
-    track('chat_topic', 'hero_suggestion');
+  // Clicking a question (a chip or a typed suggestion) asks it, like typing it
+  // and pressing Ask. Both used to only switch the map, which read as the
+  // click doing nothing. The map still rotates through the chips on its own.
+  const ask = (i: number, source: 'chip' | 'suggestion') => {
+    track('chat_topic', `hero_${source}`);
     router.push(`/ai?q=${encodeURIComponent(DATA.questions[i].q)}`);
   };
 
@@ -103,7 +92,7 @@ export default function Hero() {
 
   return (
     <section className="bg-paper pt-4 lg:pt-[76px]">
-      <div className="mx-auto grid max-w-[1368px] items-center gap-9 px-4 pb-16 pt-6 sm:px-6 lg:min-h-[calc(100svh-76px)] lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-12 lg:pb-12">
+      <div className="mx-auto grid max-w-[1368px] items-start gap-9 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-12 lg:pb-12 lg:pt-8">
         {/* ====== Left: who I am, and the question box ====== */}
         <div className="flex flex-col gap-[22px]">
           <span className="text-sm font-medium tracking-[0.06em] text-taupe">RUTWIK PATEL · APPLIED AI · BACKEND · INFRA</span>
@@ -140,7 +129,7 @@ export default function Hero() {
                     <button
                       key={s.i}
                       type="button"
-                      onClick={() => askSuggestion(s.i)}
+                      onClick={() => ask(s.i, 'suggestion')}
                       className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[15px] text-ink hover:bg-[#F4F2EC]"
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cardinal" aria-hidden="true" />
@@ -155,7 +144,7 @@ export default function Hero() {
                 <button
                   key={i}
                   type="button"
-                  onClick={() => show(i, 'chip')}
+                  onClick={() => ask(i, 'chip')}
                   aria-pressed={i === question}
                   className={cn(
                     'relative overflow-hidden rounded-full border px-3 py-[7px] text-left text-sm leading-[1.2] transition-colors',
