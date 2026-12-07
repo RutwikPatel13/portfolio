@@ -27,6 +27,11 @@ const entries: Entry[] = skillCategories.flatMap((category, i) =>
   }))
 );
 
+// TEMPORARILY HIDDEN (2026-12-06): the UI lists the skills only, not where
+// each was used (the chip counts and the "Where I used it" panel). The proof
+// data and the chat's knowledge are unchanged. Set this back to true to restore.
+const SHOW_WHERE_USED = false;
+
 // Open on the best-evidenced skill so the panel is never empty on arrival.
 const mostProven = entries.reduce((best, entry) => (entry.proof.length > best.proof.length ? entry : best));
 
@@ -43,12 +48,19 @@ export default function SkillProof() {
         <p className="mb-2 text-sm font-medium uppercase tracking-[0.06em] text-taupe">Skills</p>
         <BentoCardTitle className="text-3xl font-bold tracking-[-0.02em] text-ink">Toolkit</BentoCardTitle>
         <BentoCardDescription className="mt-1 text-taupe">
-          Pick a skill to see where I&apos;ve used it. The number is how many roles and projects on this site use it.
+          {SHOW_WHERE_USED
+            ? 'Pick a skill to see where I\'ve used it. The number is how many roles and projects on this site use it.'
+            : 'The languages, frameworks and tools I work with.'}
         </BentoCardDescription>
       </BentoCardHeader>
       <BentoCardContent>
-        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-7',
+            SHOW_WHERE_USED && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]'
+          )}
+        >
+          <div className={cn('grid grid-cols-1 gap-3.5 sm:grid-cols-2', !SHOW_WHERE_USED && 'lg:grid-cols-3')}>
             {skillCategories.map((category) => {
               const zoneEntries = entries.filter((entry) => entry.category === category.title);
               return (
@@ -69,7 +81,7 @@ export default function SkillProof() {
                   </div>
                   {/* On a phone the panel opens right under the chip that was
                       tapped; a side panel would be a screen away. */}
-                  {selected.category === category.title && (
+                  {SHOW_WHERE_USED && selected.category === category.title && (
                     <div className="p-3.5 pt-0 lg:hidden">
                       <ProofPanel entry={selected} />
                     </div>
@@ -79,9 +91,11 @@ export default function SkillProof() {
             })}
           </div>
 
-          <div className="hidden lg:block">
-            <ProofPanel entry={selected} />
-          </div>
+          {SHOW_WHERE_USED && (
+            <div className="hidden lg:block">
+              <ProofPanel entry={selected} />
+            </div>
+          )}
         </div>
       </BentoCardContent>
     </BentoCard>
@@ -95,6 +109,18 @@ function SkillChip({ entry, active, onSelect }: { entry: Entry; active: boolean;
   if (count === 0) {
     return (
       <span data-unbacked={entry.name} className="rounded-[10px] border border-line px-3 py-2 text-sm text-taupe">
+        {entry.name}
+      </span>
+    );
+  }
+
+  // Skills only: a plain label, with nothing to open and no count.
+  if (!SHOW_WHERE_USED) {
+    return (
+      <span
+        data-skill={entry.name}
+        className="inline-flex min-h-11 items-center rounded-[10px] border border-[#DDD9D0] bg-white px-3.5 text-[15px] font-medium text-ink"
+      >
         {entry.name}
       </span>
     );

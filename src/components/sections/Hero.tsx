@@ -92,7 +92,7 @@ export default function Hero() {
   const asked = DATA.questions[question].q;
 
   return (
-    <section className="bg-paper pt-[76px]">
+    <section className="bg-paper pt-4 lg:pt-[76px]">
       <div className="mx-auto grid max-w-[1368px] items-center gap-9 px-4 pb-16 pt-6 sm:px-6 lg:min-h-[calc(100svh-76px)] lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-12 lg:pb-12">
         {/* ====== Left: who I am, and the question box ====== */}
         <div className="flex flex-col gap-[22px]">

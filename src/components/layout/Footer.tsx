@@ -15,7 +15,7 @@ export default function Footer() {
 
   return (
     <footer className="mx-auto max-w-[1368px] px-4 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pb-9 pt-7 text-sm text-taupe">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pb-28 pt-7 lg:pb-9 text-sm text-taupe">
         <span>© {currentYear && `${currentYear} `}Rutwik Patel</span>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {links.map((link) => (
