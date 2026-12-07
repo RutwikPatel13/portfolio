@@ -23,8 +23,13 @@ export const navItems: NavItem[] = [
 // External Links
 // ===========================================
 
+// The ?v= fingerprint comes from next.config.js and changes with the file, so
+// a new resume is never served from a stale cache. Link to the resume through
+// this, not a bare '/resume.pdf'.
+const resumeVersion = process.env.NEXT_PUBLIC_RESUME_VERSION;
+
 export const externalLinks = {
-  resume: '/resume.pdf',
+  resume: resumeVersion ? `/resume.pdf?v=${resumeVersion}` : '/resume.pdf',
   aiChat: '/ai',
 } as const;
 
