@@ -54,6 +54,7 @@ export default function Hero() {
   const typing = useRef(false);
   typing.current = typed.length > 0;
   const [still, setStill] = useState(false);
+  const mapRef = useRef<HTMLDivElement>(null);
 
   // ====== Autoplay: rotate the example questions until someone interacts ======
   useEffect(() => {
@@ -73,6 +74,17 @@ export default function Hero() {
     setQuestion(i);
     setTyped('');
     track('chat_topic', `hero_map:${source}`);
+  };
+
+  // A suggestion only changes the map. On a phone the map is below the
+  // screen, so without this the tap looked like it did nothing. On desktop
+  // the map is already beside the box and in view, so nothing moves.
+  const showSuggestion = (i: number) => {
+    show(i, 'suggestion');
+    const map = mapRef.current;
+    if (map && map.getBoundingClientRect().top > window.innerHeight / 2) {
+      map.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    }
   };
 
   // Enter sends the question to the chat for a real answer; the map only
@@ -130,7 +142,7 @@ export default function Hero() {
                     <button
                       key={s.i}
                       type="button"
-                      onClick={() => show(s.i, 'suggestion')}
+                      onClick={() => showSuggestion(s.i)}
                       className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[15px] text-ink hover:bg-[#F4F2EC]"
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cardinal" aria-hidden="true" />
@@ -184,7 +196,7 @@ export default function Hero() {
         </div>
 
         {/* ====== Right: the map of everything on this site ====== */}
-        <div className="flex min-w-0 flex-col">
+        <div ref={mapRef} className="flex min-w-0 scroll-mt-4 flex-col">
           <div className="rounded-[14px] border border-line bg-[#FBFAF7]">
             <div className="flex items-center justify-between gap-3 border-b border-[#ECE9E2] px-4 py-3 text-[13px] text-taupe">
               <span className="font-semibold text-ink">This site, mapped by meaning</span>

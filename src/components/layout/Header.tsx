@@ -171,16 +171,18 @@ export default function Header() {
 
       {/* Mobile Menu. A sibling of the bar, not a child: a blurred element
           inside another blurred one only blurs its parent, not the page. It
-          opens upward from the bottom bar and scrolls on a short screen. */}
+          opens upward from the bottom bar and scrolls on a short screen. The
+          scrolling is on the inner box: Chrome paints the links blank when the
+          blur and the scroll are on the same element. */}
       {isMenuOpen && (
         <motion.div
           id="mobile-menu"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
-          className="lg:hidden pointer-events-auto absolute bottom-full inset-x-3 mx-auto mb-2 max-h-[calc(100svh-120px)] max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-white/80 bg-gradient-to-b from-white/75 to-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_20px_56px_rgba(22,22,22,0.2),0_2px_8px_rgba(22,22,22,0.06)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-[1.8]"
+          className="lg:hidden pointer-events-auto absolute bottom-full inset-x-3 mx-auto mb-2 max-w-md rounded-3xl border border-white/80 bg-gradient-to-b from-white/75 to-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_20px_56px_rgba(22,22,22,0.2),0_2px_8px_rgba(22,22,22,0.06)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-[1.8]"
         >
-          <div className="flex flex-col gap-1 p-4">
+          <div className="flex max-h-[calc(100svh-120px)] flex-col gap-1 overflow-y-auto overscroll-contain rounded-3xl p-4">
             {navItems.map((item) => (
               <button
                 key={item.name}
