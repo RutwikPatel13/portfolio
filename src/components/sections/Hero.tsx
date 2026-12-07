@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { externalLinks } from '@/constants';
 import { track } from '@/lib/analytics-client';
 import mapData from '@/data/hero-map.json';
 import type { HeroMapData } from '@/types';
@@ -171,7 +172,7 @@ export default function Hero() {
                 route, and /resume.pdf is a static file, so every homepage
                 load fired a 404 for /resume.pdf?_rsc=... */}
             <a
-              href="/resume.pdf"
+              href={externalLinks.resume}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track('resume_download', 'hero')}

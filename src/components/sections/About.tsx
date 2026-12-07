@@ -8,7 +8,7 @@ import { BentoGrid } from '@/components/ui/BentoGrid';
 import GitHubActivity from '@/components/ui/GitHubActivity';
 import SkillProof from '@/components/ui/SkillProof';
 import { education, publications } from '@/data/content';
-import { siteConfig, socialLinks } from '@/constants';
+import { externalLinks, siteConfig, socialLinks } from '@/constants';
 import { track } from '@/lib/analytics-client';
 
 // "August 2023 - May 2025" -> "2023 to 2025"
@@ -69,7 +69,7 @@ export default function About() {
             </dl>
             <div className="flex flex-wrap gap-2.5">
               <a
-                href="/resume.pdf"
+                href={externalLinks.resume}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => track('resume_download', 'about')}

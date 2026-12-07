@@ -1,5 +1,20 @@
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+// A short fingerprint of the resume, added to its links as ?v=. Cloudflare and
+// browsers cache /resume.pdf for hours, so without it a new resume kept being
+// served as the old one. A new file gets a new fingerprint, so a new URL.
+const resumeVersion = createHash('sha256')
+  .update(fs.readFileSync(path.join(__dirname, 'public', 'resume.pdf')))
+  .digest('hex')
+  .slice(0, 8);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_RESUME_VERSION: resumeVersion,
+  },
   // The Docker image runs Next's self-contained server, so the Dockerfile sets
   // this flag. It stays unset everywhere else on purpose: `next start` and
   // Vercel both expect the normal build output.

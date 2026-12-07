@@ -7,6 +7,7 @@ import { useReducedMotion } from 'motion/react';
 import { Check, Copy, Download, FileText, Play } from 'lucide-react';
 import { VideoLightbox } from '@/components/ui/VideoLightbox';
 import { siteConfig, socialLinks } from '@/constants/site';
+import { externalLinks } from '@/constants/navigation';
 import { projectId } from '@/lib/chat/cards';
 import type { GitHubActivity } from '@/lib/chat/protocol';
 import type { PostMeta } from '@/lib/blog';
@@ -198,7 +199,7 @@ export function ResumeChatCard() {
         </div>
         <div className="flex shrink-0 gap-1">
           <a
-            href="/resume.pdf"
+            href={externalLinks.resume}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track('chat_topic', 'resume_open')}
@@ -207,7 +208,7 @@ export function ResumeChatCard() {
             open ↗
           </a>
           <a
-            href="/resume.pdf"
+            href={externalLinks.resume}
             download="Rutwik_Patel_Resume.pdf"
             aria-label="Download résumé"
             onClick={() => track('chat_topic', 'resume_download')}
