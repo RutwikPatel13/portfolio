@@ -301,12 +301,12 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col w-full overflow-hidden font-mono">
+    <div className="flex-1 flex flex-col w-full overflow-hidden font-sans">
       {/* Messages Area - Full width scroll container with scrollbar at page edge */}
       <div ref={messagesContainerRef} onScroll={handleScroll} className="flex-1 overflow-y-scroll">
-        <div className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-8 text-sm sm:text-[15px] leading-relaxed">
+        <div className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-8 text-[15px] sm:text-base leading-relaxed">
           {/* Welcome box, shown at the top of every session like a terminal banner */}
-          <div className="rounded-lg border border-[#C8102E]/70 px-4 py-3 sm:px-5 sm:py-4">
+          <div className="rounded-2xl border border-line bg-white px-4 py-3 sm:px-5 sm:py-4">
             <p className="text-foreground">
               <span className={ACCENT} aria-hidden="true">✻ </span>
               Welcome to <span className="font-semibold">Rutwik&apos;s AI</span>
@@ -329,7 +329,7 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
                       onClick={() => runCommand(c)}
                       className="group -mx-2 flex w-full items-baseline gap-4 rounded px-2 py-1.5 text-left transition-colors hover:bg-accent"
                     >
-                      <span className="w-28 shrink-0 text-foreground transition-colors group-hover:text-[#C8102E]">
+                      <span className="w-28 shrink-0 text-foreground transition-colors group-hover:text-[#C2410C]">
                         {c.command}
                       </span>
                       <span className="text-muted-foreground">{c.label}</span>
@@ -342,8 +342,7 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
             <div className="mt-6 space-y-5 sm:space-y-6">
               {messages.map((msg) =>
                 msg.role === 'user' ? (
-                  <div key={msg.id} className="flex gap-2 rounded bg-accent px-3 py-2 text-foreground">
-                    <span className="select-none text-muted-foreground" aria-hidden="true">&gt;</span>
+                  <div key={msg.id} className="ml-auto flex max-w-[85%] w-fit gap-2 rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-white">
                     <p className="min-w-0 whitespace-pre-wrap break-words">{msg.content}</p>
                   </div>
                 ) : (
@@ -399,7 +398,7 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
                           track('chat_topic', 'follow_up');
                           sendMessage(suggestion);
                         }}
-                        className="text-left transition-colors hover:text-[#C8102E]"
+                        className="text-left transition-colors hover:text-[#C2410C]"
                       >
                         {suggestion}
                       </button>
@@ -441,8 +440,8 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
               ))}
             </ul>
           )}
-          <div className="flex items-end gap-2 rounded-lg border border-border bg-background pl-3 pr-1.5 py-1 transition-colors focus-within:border-[var(--ring)]">
-            <span className="select-none py-2 text-sm sm:text-[15px] text-muted-foreground" aria-hidden="true">&gt;</span>
+          <div className="flex items-end gap-2 rounded-xl border border-[#D6D2C8] bg-white pl-3 pr-1.5 py-1 transition-colors focus-within:border-[var(--ring)]">
+            <span className="select-none py-2 text-base text-muted-foreground" aria-hidden="true">&gt;</span>
             <label htmlFor="chat-input" className="sr-only">Ask about Rutwik</label>
             <textarea
               id="chat-input"
@@ -452,14 +451,14 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               rows={1}
-              className="flex-1 bg-transparent resize-none py-2 font-mono text-sm sm:text-[15px] text-foreground placeholder:text-muted-foreground focus:outline-none max-h-[150px] sm:max-h-[200px] leading-relaxed"
+              className="flex-1 bg-transparent resize-none py-2 font-sans text-base text-foreground placeholder:text-muted-foreground focus:outline-none max-h-[150px] sm:max-h-[200px] leading-relaxed"
             />
             {isLoading ? (
               <button
                 type="button"
                 onClick={stop}
                 aria-label="Stop"
-                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded text-[#C8102E] transition-colors hover:bg-accent"
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded text-[#C2410C] transition-colors hover:bg-accent"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
@@ -468,7 +467,7 @@ export default function ChatInterface({ posts }: { posts: PostMeta[] }) {
                 type="submit"
                 aria-label="Send"
                 disabled={!input.trim()}
-                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-[#C8102E] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-[#C2410C] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
               >
                 <CornerDownLeft className="w-4 h-4" />
               </button>

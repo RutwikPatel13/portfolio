@@ -83,7 +83,7 @@ export function Barcode({ value, height = 22, className }: BarcodeProps) {
     >
       <rect width={modules.length} height={height} fill="#FFFFFF" />
       {bars.map((bar) => (
-        <rect key={bar.x} x={bar.x} width={bar.w} height={height} fill="#101012" />
+        <rect key={bar.x} x={bar.x} width={bar.w} height={height} fill="#161616" />
       ))}
     </svg>
   );

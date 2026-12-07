@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 
 interface SectionHeaderProps {
   title: string;
-  /** Set after the title in italic serif, e.g. "Access" + "passes." */
+  /** Set after the title, e.g. "Things I have" + "built." */
   accent?: string;
-  /** Small mono label above the title, e.g. "03 Projects". */
+  /** Small label above the title, e.g. "03 Projects". */
   eyebrow?: string;
   subtitle?: ReactNode;
   className?: string;
@@ -30,6 +30,8 @@ export function SectionHeader({
   as: Heading = 'h2',
 }: SectionHeaderProps) {
   const onInk = tone === 'ink';
+  // "03 Projects": the number is set fainter than the label.
+  const [, num, label] = eyebrow?.match(/^(\d+)\s+(.*)$/) ?? [null, null, eyebrow];
 
   return (
     <motion.div
@@ -41,43 +43,36 @@ export function SectionHeader({
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
       className={cn(
-        'mb-10 flex flex-wrap items-end gap-6',
+        'mb-12 flex flex-wrap items-end gap-6',
         align === 'center' ? 'flex-col items-center text-center' : 'justify-between',
         className
       )}
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex max-w-[820px] flex-col gap-4">
         {eyebrow && (
           <span
             className={cn(
-              'inline-flex items-center gap-2.5 font-mono text-[13px] uppercase tracking-[0.12em]',
-              align === 'center' && 'justify-center',
-              onInk ? 'text-gold' : 'text-taupe'
+              'text-sm font-medium uppercase tracking-[0.06em]',
+              onInk ? 'text-[#CFC9BD]' : 'text-taupe'
             )}
           >
-            <span aria-hidden="true" className={cn('h-3.5 w-[22px] rounded-[3px]', onInk ? 'bg-gold' : 'bg-cardinal')} />
-            {eyebrow}
+            {num && <span className={cn('mr-3', onInk ? 'text-[#8A867D]' : 'text-[#8A867D]')}>{num}</span>}
+            {label}
           </span>
         )}
         <Heading
           className={cn(
-            'font-display text-[clamp(44px,6vw,96px)] font-extrabold leading-[0.9] tracking-[-0.05em]',
+            'font-bold tracking-[-0.03em]',
+            Heading === 'h1' ? 'text-[clamp(40px,5vw,60px)] leading-[1.02]' : 'text-[clamp(32px,4vw,44px)] leading-[1.08]',
             onInk ? 'text-paper' : 'text-ink'
           )}
         >
           {title}
-          {accent && (
-            <>
-              {' '}
-              <span className={cn('font-serif font-normal italic tracking-[-0.02em]', onInk ? 'text-gold' : 'text-cardinal')}>
-                {accent}
-              </span>
-            </>
-          )}
+          {accent && ` ${accent}`}
         </Heading>
       </div>
       {subtitle && (
-        <p className={cn('max-w-[420px] text-lg leading-relaxed', onInk ? 'text-[#CFC9BD]' : 'text-[#2C2925]')}>
+        <p className={cn('max-w-[520px] text-lg leading-relaxed', onInk ? 'text-[#CFC9BD]' : 'text-[#3D3B37]')}>
           {subtitle}
         </p>
       )}

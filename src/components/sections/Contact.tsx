@@ -3,22 +3,21 @@
 import { useState, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CopyButton } from '@/components/ui/CopyButton';
-import { SectionHeader } from '@/components/ui/SectionHeader';
-import { Barcode } from '@/components/ui/Barcode';
-import { Lanyard, PunchSlot } from '@/components/ui/Lanyard';
-import { ArrowRight, Linkedin, Github, MapPin, CheckCircle, XCircle, X } from 'lucide-react';
+import { CheckCircle, XCircle, X } from 'lucide-react';
 import { socialLinks as socialConfig, siteConfig } from '@/constants';
 import { track } from '@/lib/analytics-client';
 
+// Shown as the address itself, without the protocol.
 const socialLinks = [
-  { icon: Linkedin, label: 'LinkedIn', href: socialConfig.linkedin },
-  { icon: Github, label: 'GitHub', href: socialConfig.github },
-];
+  { label: 'LinkedIn', href: socialConfig.linkedin },
+  { label: 'GitHub', href: socialConfig.github },
+].map((link) => ({ ...link, text: link.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') }));
 
 type ToastType = 'success' | 'error' | null;
 
 const fieldClass =
-  'w-full rounded-[14px] border border-white/20 bg-ink-soft px-4 py-3.5 text-[17px] text-paper placeholder:text-[#8C867B] focus:border-gold focus:outline-none transition-colors';
+  'w-full rounded-[10px] border border-[#DDD9D0] bg-white px-4 py-3 text-base text-ink placeholder:text-[#8A867D] transition-colors focus:border-ink focus:outline-none';
+const labelClass = 'text-sm font-medium text-ink';
 
 export default function Contact() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -62,159 +61,101 @@ export default function Contact() {
     }
   };
 
-  // The visitor badge prints whatever is typed so far.
-  const shownName = formData.name.trim() || 'Your name';
-  const nameParts = formData.name.trim().split(/\s+/).filter(Boolean);
-  const initials = nameParts.length ? nameParts.slice(0, 2).map((p) => p[0].toUpperCase()).join('') : '?';
-  const shownEmail = formData.email.trim() || 'you@company.com';
-
   return (
-    <section id="contact" className="bg-ink px-4 py-24 text-paper sm:px-6">
-      <div className="mx-auto max-w-[1240px]">
-        <div className="flex flex-wrap items-start gap-14">
-          <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-7">
-            <SectionHeader
-              tone="ink"
-              eyebrow="05 Contact"
-              title="Request"
-              accent="access."
-              subtitle="Fill in your visitor badge and send it over. It goes straight to my inbox."
-              className="mb-0"
-            />
-
-            <motion.form
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              onSubmit={handleSubmit}
-              className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
-            >
-              <div className="flex flex-col gap-2">
-                <label htmlFor="contact-name" className="font-mono text-xs tracking-[0.12em] text-[#A8A296]">
-                  YOUR NAME
-                </label>
-                <input
-                  id="contact-name"
-                  type="text"
-                  name="name"
-                  placeholder="Your name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className={fieldClass}
-                  required
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="contact-email" className="font-mono text-xs tracking-[0.12em] text-[#A8A296]">
-                  EMAIL
-                </label>
-                <input
-                  id="contact-email"
-                  type="email"
-                  name="email"
-                  placeholder="Your email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className={fieldClass}
-                  required
-                />
-              </div>
-              <div className="flex flex-col gap-2 sm:col-span-2">
-                <label htmlFor="contact-message" className="font-mono text-xs tracking-[0.12em] text-[#A8A296]">
-                  PURPOSE OF VISIT
-                </label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  placeholder="Your message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  rows={5}
-                  className={`${fieldClass} resize-none`}
-                  required
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:col-span-2">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex h-[54px] items-center gap-2.5 rounded-full bg-gold px-7 text-[17px] font-semibold text-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isSubmitting ? 'Sending...' : 'Send message'}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <span className="flex flex-wrap items-center gap-2 text-[15px] text-[#A8A296]">
-                  or email
-                  <a href={`mailto:${siteConfig.author.email}`} className="text-paper hover:text-gold">
-                    {siteConfig.author.email}
-                  </a>
-                  <CopyButton text={siteConfig.author.email} label="Copy" className="px-2 py-1 text-xs" />
-                </span>
-              </div>
-            </motion.form>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {socialLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => track('outbound_click', link.label)}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm text-paper transition-colors hover:border-gold hover:text-gold"
-                >
-                  <link.icon className="h-4 w-4" />
-                  {link.label}
-                </a>
-              ))}
-              <span className="inline-flex items-center gap-1.5 text-sm text-[#A8A296]">
-                <MapPin className="h-4 w-4" />
-                {siteConfig.author.location}
-              </span>
-            </div>
-          </div>
-
-          {/* The visitor badge, filled in live */}
-          <div className="mx-auto flex flex-[0_1_340px] flex-col items-center pt-5">
-            <div className="flex w-full animate-swing flex-col items-center [transform-origin:50%_-120px]">
-              <Lanyard color="#FFCC00" length={120} />
-              {/* Fluid up to 300px, so the swinging badge fits a 320px phone. */}
-              <div className="mt-1 w-full max-w-[300px] overflow-hidden rounded-3xl bg-white text-ink shadow-[0_40px_80px_rgba(0,0,0,0.55)]">
-                <PunchSlot />
-                <div className="mx-3.5 flex items-center justify-between rounded-[14px] bg-gold p-3.5">
-                  <span className="font-display text-[26px] font-extrabold tracking-[-0.01em]">VISITOR</span>
-                  <span className="font-mono text-[11px]">DAY PASS</span>
-                </div>
-                <div className="flex items-center gap-3.5 px-5 pt-5">
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] bg-ink font-display text-2xl font-extrabold text-gold">
-                    {initials}
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="break-words font-display text-[26px] font-extrabold leading-none tracking-[-0.03em]">
-                      {shownName}
-                    </span>
-                    <span className="truncate text-sm text-taupe">{shownEmail}</span>
-                  </span>
-                </div>
-                <dl className="grid grid-cols-2 gap-2.5 px-5 pt-4">
-                  <div className="flex flex-col gap-0.5">
-                    <dt className="font-mono text-[10px] tracking-[0.1em] text-taupe">HOST</dt>
-                    <dd className="text-sm font-semibold">{siteConfig.name}</dd>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <dt className="font-mono text-[10px] tracking-[0.1em] text-taupe">ACCESS</dt>
-                    <dd className="text-sm font-semibold">Inbox</dd>
-                  </div>
-                </dl>
-                <div className="flex justify-center px-5 py-5">
-                  <Barcode value="VISITOR-PASS" height={34} />
-                </div>
-              </div>
-            </div>
-            <span className="mt-5 font-mono text-xs tracking-[0.12em] text-[#A8A296]">TYPE TO PRINT YOUR BADGE</span>
+    <section id="contact" className="bg-paper px-4 py-24 sm:px-6">
+      <div className="mx-auto grid max-w-[1320px] items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-[72px]">
+        <div className="flex flex-col gap-5">
+          <p className="text-sm font-medium uppercase tracking-[0.06em] text-taupe">
+            <span className="mr-3 text-[#8A867D]">05</span>Contact
+          </p>
+          <h2 className="text-[clamp(44px,6vw,64px)] font-bold leading-none tracking-[-0.03em] text-ink">Let&apos;s talk.</h2>
+          <p className="text-lg text-taupe">Send a message and it goes straight to my inbox.</p>
+          <div className="mt-3 flex flex-col gap-3 text-[17px]">
+            <span className="flex flex-wrap items-center gap-2">
+              <a href={`mailto:${siteConfig.author.email}`} className="font-semibold text-ink hover:text-cardinal">
+                {siteConfig.author.email}
+              </a>
+              <CopyButton text={siteConfig.author.email} label="Copy" className="px-2 py-1 text-xs" />
+            </span>
+            {socialLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('outbound_click', link.label)}
+                className="text-taupe hover:text-cardinal"
+              >
+                {link.text}
+              </a>
+            ))}
+            <span className="text-[15px] text-[#8A867D]">{siteConfig.author.location}</span>
           </div>
         </div>
+
+        <motion.form
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6 sm:p-7"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="contact-name" className={labelClass}>
+                Name
+              </label>
+              <input
+                id="contact-name"
+                type="text"
+                name="name"
+                placeholder="Your name"
+                value={formData.name}
+                onChange={handleChange}
+                className={fieldClass}
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="contact-email" className={labelClass}>
+                Email
+              </label>
+              <input
+                id="contact-email"
+                type="email"
+                name="email"
+                placeholder="you@company.com"
+                value={formData.email}
+                onChange={handleChange}
+                className={fieldClass}
+                required
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="contact-message" className={labelClass}>
+              Message
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              placeholder="What would you like to talk about?"
+              value={formData.message}
+              onChange={handleChange}
+              rows={6}
+              className={`${fieldClass} resize-none`}
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="inline-flex h-12 items-center justify-center rounded-[10px] bg-ink px-6 text-base font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? 'Sending...' : 'Send message'}
+          </button>
+        </motion.form>
       </div>
 
       {/* Toast Notification - responsive positioning */}

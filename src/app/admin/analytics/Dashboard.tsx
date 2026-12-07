@@ -19,7 +19,7 @@ function StatTile({
   accent: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+    <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
       <div className="flex items-center gap-2 text-muted-foreground">
         <Icon className={`w-4 h-4 ${accent}`} />
         <span className="text-xs font-medium uppercase tracking-wide">{label}</span>
@@ -44,15 +44,15 @@ function Sparkline({ daily }: { daily: AnalyticsSnapshot['daily'] }) {
     daily.map((d, i) => `${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join(' ');
 
   return (
-    <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+    <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h2 className="font-heading text-sm font-semibold text-foreground">Traffic</h2>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-0.5 rounded bg-blue-500" /> Pageviews
+            <span className="w-2.5 h-0.5 rounded bg-cardinal" /> Pageviews
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-0.5 rounded bg-emerald-500" /> Unique sessions
+            <span className="w-2.5 h-0.5 rounded bg-live" /> Unique sessions
           </span>
           <span className="tabular-nums">peak {peak}</span>
         </div>
@@ -69,15 +69,15 @@ function Sparkline({ daily }: { daily: AnalyticsSnapshot['daily'] }) {
       >
         <defs>
           <linearGradient id="pv-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgb(59 130 246)" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="rgb(59 130 246)" stopOpacity="0" />
+            <stop offset="0%" stopColor="#C2410C" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#C2410C" stopOpacity="0" />
           </linearGradient>
         </defs>
         <polygon points={`0,${H} ${points('pageviews')} ${W},${H}`} fill="url(#pv-fill)" />
         <polyline
           points={points('pageviews')}
           fill="none"
-          stroke="rgb(59 130 246)"
+          stroke="#C2410C"
           strokeWidth="2"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
@@ -85,7 +85,7 @@ function Sparkline({ daily }: { daily: AnalyticsSnapshot['daily'] }) {
         <polyline
           points={points('uniques')}
           fill="none"
-          stroke="rgb(16 185 129)"
+          stroke="#2F9E62"
           strokeWidth="2"
           strokeDasharray="4 4"
           strokeLinejoin="round"
@@ -117,7 +117,7 @@ function RankedList({
   const peak = Math.max(1, ...items.map((i) => i.count));
 
   return (
-    <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+    <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
       <h2 className="font-heading text-sm font-semibold text-foreground">{title}</h2>
       {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
 
@@ -130,7 +130,7 @@ function RankedList({
               {/* The bar is a background layer so long labels stay readable
                   instead of being squeezed into a fixed-width column. */}
               <div
-                className={`absolute inset-y-0 left-0 rounded ${emphasis ? 'bg-blue-500/20' : 'bg-foreground/[0.07]'}`}
+                className={`absolute inset-y-0 left-0 rounded ${emphasis ? 'bg-cardinal/15' : 'bg-foreground/[0.07]'}`}
                 style={{ width: `${Math.max(4, (item.count / peak) * 100)}%` }}
               />
               <div className="relative flex items-baseline justify-between gap-3 px-2 py-1.5">
@@ -153,7 +153,7 @@ function RankedList({
 
 function LiveFeed({ recent }: { recent: AnalyticsSnapshot['recent'] }) {
   return (
-    <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+    <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
       <h2 className="font-heading text-sm font-semibold text-foreground">Live feed</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Last 50 events, newest first.</p>
 
@@ -167,7 +167,7 @@ function LiveFeed({ recent }: { recent: AnalyticsSnapshot['recent'] }) {
                 {new Date(event.t).toLocaleTimeString('en-US', { hour12: false })}
               </span>
               <span className="text-foreground">{event.event}</span>
-              {event.prop && <span className="text-blue-500 truncate">{event.prop}</span>}
+              {event.prop && <span className="text-cardinal truncate">{event.prop}</span>}
               {event.path && <span className="truncate opacity-60">{event.path}</span>}
             </li>
           ))}
@@ -223,13 +223,13 @@ export default function Dashboard({ snapshot }: { snapshot: AnalyticsSnapshot })
             value={snapshot.uniqueVisitors.toLocaleString()}
             hint="HyperLogLog, deduped across the window"
             icon={Users}
-            accent="text-emerald-500"
+            accent="text-live"
           />
           <StatTile
             label="Pageviews"
             value={pageviews.toLocaleString()}
             icon={Eye}
-            accent="text-blue-500"
+            accent="text-cardinal"
           />
           <StatTile
             label="Resume taken"
@@ -283,16 +283,16 @@ export default function Dashboard({ snapshot }: { snapshot: AnalyticsSnapshot })
         <LiveFeed recent={snapshot.recent} />
 
         <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
-          <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+          <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Send className="w-4 h-4 text-emerald-500" />
+              <Send className="w-4 h-4 text-live" />
               <span className="text-xs font-medium uppercase tracking-wide">Contact forms sent</span>
             </div>
             <p className="mt-2 font-heading text-2xl font-semibold text-foreground tabular-nums">
               {(t.contact_submit ?? 0).toLocaleString()}
             </p>
           </div>
-          <div className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+          <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
             <div className="flex items-center gap-2 text-muted-foreground">
               <Zap className="w-4 h-4 text-amber-500" />
               <span className="text-xs font-medium uppercase tracking-wide">Groq calls avoided</span>

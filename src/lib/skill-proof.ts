@@ -36,7 +36,7 @@ export function proofFor(skill: SkillItem): Proof[] {
     .map((role) => ({
       kind: 'role',
       title: role.company.split(',')[0],
-      subtitle: `${role.title} · ${role.period}`,
+      subtitle: `${role.title} · ${role.period.replace(/\s+-\s+/, ' to ')}`,
       href: '#experience',
       external: false,
     }));

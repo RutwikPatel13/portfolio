@@ -12,7 +12,7 @@ interface LanyardProps {
 }
 
 /** A lanyard strap ending in a metal clip, for a badge to hang from. */
-export function Lanyard({ color = '#C8102E', length = 120, label, labelColor = '#FFFFFF', className }: LanyardProps) {
+export function Lanyard({ color = '#C2410C', length = 120, label, labelColor = '#FFFFFF', className }: LanyardProps) {
   return (
     <div aria-hidden="true" className={cn('flex flex-col items-center', className)}>
       <div

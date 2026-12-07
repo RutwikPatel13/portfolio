@@ -2,12 +2,10 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle, Lightbulb } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { projects } from '@/data/content';
 import PageBar from '@/components/layout/PageBar';
 import Footer from '@/components/layout/Footer';
-import { Barcode } from '@/components/ui/Barcode';
-import { Lanyard, PunchSlot } from '@/components/ui/Lanyard';
 import { CaseStudyVideo } from './CaseStudyVideo';
 
 interface Props {
@@ -53,11 +51,18 @@ export function generateMetadata({ params }: Props): Metadata {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  'data science': 'DATA SCIENCE',
-  'web development': 'WEB',
-  ios: 'IOS APP',
-  systems: 'SYSTEMS',
+  'data science': 'Data science',
+  'web development': 'Web',
+  ios: 'iOS',
+  systems: 'Systems',
 };
+
+// Where the project lives, from its link.
+function liveLabel(link?: string): string {
+  if (link?.includes('apps.apple.com')) return 'Live on the App Store';
+  if (link?.includes('chromewebstore.google.com')) return 'Live on the Chrome Web Store';
+  return 'Live';
+}
 
 export default function ProjectCaseStudy({ params }: Props) {
   const project = getProject(params.slug);
@@ -66,60 +71,60 @@ export default function ProjectCaseStudy({ params }: Props) {
   // Titles carry a subtitle after a colon: "TalkToData: Natural Language SQL".
   const [name, ...rest] = project.title.split(':');
   const subtitle = rest.join(':').trim();
-  const passNumber = String(projects.indexOf(project) + 1).padStart(2, '0');
   const caseStudies = projects.filter((p) => p.caseStudy && p.slug);
   const next = caseStudies[(caseStudies.indexOf(project) + 1) % caseStudies.length];
+  const isLive = project.hasLiveDemo || project.isLive;
 
-  const liveBadge = (project.hasLiveDemo || project.isLive) && (
-    <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5">
-      <span className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-      </span>
-      <span className="text-xs font-semibold text-emerald-700">Live</span>
+  const liveBadge = isLive && (
+    <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-live">
+      <span className="h-2 w-2 rounded-full bg-live" />
+      Live
     </div>
   );
 
-  // The case study fields, in reading order, as numbered steps.
+  // The case study fields, in reading order.
   const steps = [
     { title: 'The challenge', body: project.challenge },
-    { title: 'The solution', body: project.solution },
+    { title: 'What I built', body: project.solution },
+    { title: 'Architecture', body: project.architecture },
   ].filter((s): s is { title: string; body: string } => !!s.body);
+
+  const facts = [
+    { label: 'Type', value: CATEGORY_LABELS[project.category] ?? project.category },
+    { label: 'Stack', value: project.tech.slice(0, 4).join(', ') },
+    { label: 'Status', value: isLive ? liveLabel(project.link) : 'Built' },
+  ];
 
   return (
     <>
       <PageBar current="Projects" />
-      <main id="main-content" className="min-h-screen bg-paper px-4 pb-24 pt-8 sm:px-6">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-16">
-          {/* Title and the project pass */}
-          <div className="flex flex-wrap items-center gap-14">
-            <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-              <Link
-                href="/projects"
-                className="group inline-flex items-center gap-2 self-start font-mono text-[13px] tracking-[0.1em] text-taupe hover:text-ink"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
-                ALL PROJECTS
+      <main id="main-content" className="min-h-screen bg-paper px-4 pb-24 pt-10 sm:px-6">
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-14">
+          {/* Title, facts and links */}
+          <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <Link href="/projects" className="self-start text-[15px] font-medium text-taupe hover:text-ink">
+                ← All projects
               </Link>
-              <span className="self-start rounded-full bg-cardinal px-3 py-1.5 font-mono text-xs tracking-[0.1em] text-white">
-                {CATEGORY_LABELS[project.category] ?? project.category.toUpperCase()} · CASE STUDY
-              </span>
-              {/* 40px floor and break-words: one-word names like "RoomReserve"
-                  are wider than a 320px phone at larger sizes. */}
-              <h1 className="break-words font-display text-[clamp(40px,7vw,104px)] font-extrabold leading-[0.88] tracking-[-0.055em] text-ink">
+              {isLive && (
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-live">
+                  <span className="h-2 w-2 rounded-full bg-live" />
+                  {liveLabel(project.link)}
+                </span>
+              )}
+              {/* break-words: one-word names like "RoomReserve" are wider than a 320px phone. */}
+              <h1 className="break-words text-[clamp(40px,6vw,72px)] font-bold leading-[1.02] tracking-[-0.035em] text-ink">
                 {name}
               </h1>
-              {subtitle && (
-                <p className="font-serif text-[clamp(28px,3.2vw,44px)] italic leading-[1.05] text-cardinal">{subtitle}.</p>
-              )}
-              <p className="max-w-[640px] text-lg leading-relaxed text-[#2C2925] sm:text-[19px]">{project.description}</p>
-              <div className="flex flex-wrap gap-2.5">
+              {subtitle && <p className="text-[clamp(20px,2vw,24px)] text-taupe">{subtitle}</p>}
+              <p className="max-w-[720px] text-lg leading-relaxed text-ink-soft">{project.description}</p>
+              <div className="mt-2 flex flex-wrap gap-2.5">
                 {project.link && (
                   <a
                     href={project.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-[50px] items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper transition-colors hover:bg-cardinal"
+                    className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-ink px-5 font-semibold text-white transition-colors hover:bg-ink-soft"
                   >
                     View live project
                     <ArrowUpRight className="h-4 w-4" />
@@ -127,37 +132,25 @@ export default function ProjectCaseStudy({ params }: Props) {
                 )}
                 <Link
                   href={`/ai?q=${encodeURIComponent(`Tell me about ${name}`)}`}
-                  className="inline-flex h-[50px] items-center rounded-full border-[1.5px] border-ink px-6 font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
+                  className="inline-flex h-12 items-center rounded-[10px] border border-[#D6D2C8] bg-white px-5 font-semibold text-ink transition-colors hover:border-ink"
                 >
                   Ask my AI about it
                 </Link>
               </div>
             </div>
 
-            {/* Fluid up to 320px, so it fits a 320px phone inside the page padding. */}
-            <div className="mx-auto flex w-full max-w-[320px] flex-[0_1_320px] flex-col items-center">
-              <Lanyard color="#C8102E" length={70} />
-              <div className="mt-1 w-full rotate-2 overflow-hidden rounded-[26px] bg-white shadow-[0_36px_70px_rgba(16,16,18,0.18)]">
-                <PunchSlot />
-                <div className="mx-3.5 flex items-center justify-between rounded-[14px] bg-ink px-3.5 py-3 text-paper">
-                  <span className="font-display text-lg font-extrabold">PROJECT PASS</span>
-                  <span className="font-mono text-xs text-gold">No. {passNumber}</span>
+            <dl className="rounded-2xl border border-line bg-white px-6 py-2">
+              {facts.map((fact, i) => (
+                <div key={fact.label} className={i > 0 ? 'border-t border-line py-4' : 'py-4'}>
+                  <dt className="text-[13px] font-medium uppercase tracking-[0.06em] text-[#8A867D]">{fact.label}</dt>
+                  <dd className="mt-1 text-base font-medium text-ink">{fact.value}</dd>
                 </div>
-                <dl className="grid grid-cols-2 gap-4 px-5 py-5">
-                  <PassFact label="STACK" value={`${project.tech.length} tools`} />
-                  <PassFact label="STATUS" value={project.hasLiveDemo || project.isLive ? 'Live' : 'Built'} />
-                  {project.video && <PassFact label="VIDEO" value={`${Math.round(project.video.duration)}s`} />}
-                  {project.impact && <PassFact label="OUTCOMES" value={String(project.impact.length)} />}
-                </dl>
-                <div className="flex justify-center px-5 pb-5">
-                  <Barcode value={`PASS-${passNumber}`} height={30} />
-                </div>
-              </div>
-            </div>
+              ))}
+            </dl>
           </div>
 
           {/* The video, or the screenshot */}
-          <div className="relative aspect-video w-full overflow-hidden rounded-[32px] bg-ink shadow-[0_30px_70px_rgba(16,16,18,0.22)]">
+          <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-paper-deep">
             {project.video ? (
               <CaseStudyVideo
                 video={project.video}
@@ -180,94 +173,66 @@ export default function ProjectCaseStudy({ params }: Props) {
             )}
           </div>
 
-          {steps.length > 0 && (
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-              {steps.map((step, i) => (
-                <section key={step.title} className="flex flex-col gap-3 rounded-3xl bg-white p-6 sm:p-7">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-ink font-display font-extrabold text-paper">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{step.title}</h2>
-                  <p className="text-base leading-relaxed text-[#3B3833] sm:text-[17px]">{step.body}</p>
-                </section>
-              ))}
-            </div>
-          )}
+          {steps.map((step) => (
+            <section key={step.title} className="grid gap-4 border-t border-line pt-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+              <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink">{step.title}</h2>
+              <p className="max-w-[760px] text-[17px] leading-[1.7] text-ink-soft">{step.body}</p>
+            </section>
+          ))}
 
-          {project.architecture && (
-            <section className="flex flex-col gap-4">
-              <h2 className="font-mono text-[13px] tracking-[0.12em] text-taupe">ARCHITECTURE</h2>
-              <div className="rounded-3xl bg-ink p-6 font-mono text-sm leading-relaxed text-[#E3DED3] sm:p-8 sm:text-[15px]">
-                {project.architecture}
-              </div>
+          {project.impact && project.impact.length > 0 && (
+            <section className="grid gap-4 border-t border-line pt-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+              <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink">Impact</h2>
+              <ol className="max-w-[760px]">
+                {project.impact.map((item, i) => (
+                  <li key={item} className="flex gap-5 border-b border-line py-4 first:pt-0">
+                    <span className="w-6 shrink-0 text-[15px] font-semibold tabular-nums text-cardinal">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="text-base leading-relaxed text-ink-soft">{item}</span>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
 
-          <div className="flex flex-wrap gap-10">
-            {project.impact && project.impact.length > 0 && (
-              <section className="flex min-w-0 flex-[1_1_380px] flex-col gap-3">
-                <h2 className="font-mono text-[13px] tracking-[0.12em] text-taupe">IMPACT</h2>
-                <ul className="flex flex-col">
-                  {project.impact.map((item) => (
-                    <li key={item} className="flex gap-3 border-t border-line py-3.5">
-                      <CheckCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-cardinal" />
-                      <span className="text-base leading-relaxed text-[#2C2925]">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {project.lessons && project.lessons.length > 0 && (
-              <section className="flex min-w-0 flex-[1_1_380px] flex-col gap-3">
-                <h2 className="font-mono text-[13px] tracking-[0.12em] text-taupe">WHAT I LEARNED</h2>
-                <ul className="flex flex-col">
-                  {project.lessons.map((item) => (
-                    <li key={item} className="flex gap-3 border-t border-line py-3.5">
-                      <Lightbulb className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#B38F00]" />
-                      <span className="text-base leading-relaxed text-[#2C2925]">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
+          {project.lessons && project.lessons.length > 0 && (
+            <section className="grid gap-4 border-t border-line pt-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+              <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink">What I learned</h2>
+              <ul className="max-w-[760px] space-y-3 text-base leading-relaxed text-ink-soft">
+                {project.lessons.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-          <div className="flex flex-col gap-3">
+          <section className="grid gap-4 border-t border-line pt-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+            <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink">Stack</h2>
             <div className="flex flex-wrap gap-1.5">
               {project.tech.map((t) => (
-                <span key={t} className="rounded-full border border-line bg-white px-3.5 py-1.5 text-sm text-ink">
+                <span key={t} className="rounded-md bg-paper-deep px-3 py-1.5 text-sm text-ink-soft">
                   {t}
                 </span>
               ))}
             </div>
-          </div>
+          </section>
 
           {next && next !== project && (
             <Link
               href={`/projects/${next.slug}`}
-              className="group flex flex-wrap items-center gap-6 rounded-[28px] bg-ink px-7 py-6 text-paper"
+              className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white px-7 py-6 transition-colors hover:border-ink"
             >
-              <span className="font-mono text-[13px] tracking-[0.12em] text-gold">NEXT PASS</span>
-              <span className="flex-[1_1_300px] font-display text-[clamp(28px,3vw,40px)] font-extrabold tracking-[-0.04em]">
-                {next.title.split(':')[0]}
+              <span className="flex flex-col gap-1">
+                <span className="text-sm font-medium uppercase tracking-[0.06em] text-[#8A867D]">Next case study</span>
+                <span className="text-[clamp(24px,2.6vw,32px)] font-bold tracking-[-0.02em] text-ink">{next.title.split(':')[0]}</span>
               </span>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gold text-ink transition-transform group-hover:translate-x-1">
-                <ArrowRight className="h-5 w-5" />
-              </span>
+              <span className="text-[15px] font-semibold text-cardinal transition-transform group-hover:translate-x-1">Read it →</span>
             </Link>
           )}
         </div>
       </main>
       <Footer />
     </>
-  );
-}
-
-function PassFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="font-mono text-[10px] tracking-[0.1em] text-taupe">{label}</dt>
-      <dd className="font-display text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink">{value}</dd>
-    </div>
   );
 }

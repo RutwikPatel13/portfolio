@@ -4,11 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import { ArrowLeft } from 'lucide-react';
 import { getAllPosts, getPostBySlug } from '@/lib/blog';
 import PageBar from '@/components/layout/PageBar';
 import Footer from '@/components/layout/Footer';
-import { Lanyard, PunchSlot } from '@/components/ui/Lanyard';
 import { siteConfig } from '@/constants';
 import rehypePrettyCode from 'rehype-pretty-code';
 import type { Options } from 'rehype-pretty-code';
@@ -44,8 +42,7 @@ export function generateMetadata({ params }: Props): Metadata {
 
 function formatDate(dateStr: string): string {
   return new Date(`${dateStr}T00:00:00`)
-    .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-    .toUpperCase();
+    .toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 // ===========================================
@@ -90,54 +87,44 @@ export default function BlogPost({ params }: Props) {
   const post = getPostBySlug(params.slug);
   if (!post) notFound();
   const headings = headingsOf(post.content);
-  const [lead, ...restOfTitle] = post.title.split(':');
+  const more = getAllPosts().filter((p) => p.slug !== post.slug).slice(0, 2);
 
   return (
     <>
       <PageBar current="Blog" />
-      <main id="main-content" className="min-h-screen bg-paper px-4 pb-24 pt-8 sm:px-6">
-        <div className="mx-auto max-w-[1240px]">
-          <Link
-            href="/blog"
-            className="group mb-6 inline-flex items-center gap-2 font-mono text-[13px] tracking-[0.1em] text-taupe hover:text-ink"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
-            ALL POSTS
+      <main id="main-content" className="min-h-screen bg-paper px-4 pb-24 pt-10 sm:px-6">
+        <div className="mx-auto max-w-[1320px]">
+          <Link href="/blog" className="mb-8 inline-block text-[15px] font-medium text-taupe hover:text-ink">
+            ← Field
           </Link>
 
           {/* Post header */}
-          <header className="mb-10 flex flex-col gap-5">
-            <h1 className="max-w-[1000px] font-display text-[clamp(40px,5.6vw,84px)] font-extrabold leading-[0.92] tracking-[-0.05em] text-ink">
-              {restOfTitle.length ? (
-                <>
-                  {lead}:{' '}
-                  <span className="font-serif font-normal italic tracking-[-0.02em] text-cardinal">{restOfTitle.join(':').trim()}</span>
-                </>
-              ) : (
-                post.title
-              )}
-            </h1>
-            <div className="flex flex-wrap items-center gap-2.5 font-mono text-[13px] tracking-[0.08em] text-taupe">
-              <span>{formatDate(post.date)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{post.readTime.toUpperCase()}</span>
-              {post.tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-white px-2.5 py-1 text-ink">
-                  {tag}
-                </span>
-              ))}
-            </div>
+          <header className="mb-12 flex max-w-[920px] flex-col gap-5">
+            <p className="text-[15px] text-[#8A867D]">
+              {formatDate(post.date)} · {post.readTime}
+            </p>
+            <h1 className="text-[clamp(36px,4.6vw,56px)] font-bold leading-[1.06] tracking-[-0.03em] text-ink">{post.title}</h1>
+            {post.description && <p className="text-xl leading-relaxed text-taupe">{post.description}</p>}
+            {post.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {post.tags.map((tag) => (
+                  <span key={tag} className="rounded-md bg-paper-deep px-2.5 py-1 text-[13px] text-ink-soft">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </header>
 
           <div className="flex flex-wrap items-start gap-12">
             {headings.length > 0 && (
-              <nav aria-label="On this page" className="hidden flex-[0_0_220px] flex-col gap-0.5 lg:sticky lg:top-6 lg:flex">
-                <span className="pb-2.5 font-mono text-xs tracking-[0.12em] text-taupe">ON THIS PAGE</span>
+              <nav aria-label="On this page" className="hidden flex-[0_0_220px] flex-col gap-0.5 lg:sticky lg:top-24 lg:flex">
+                <span className="pb-2.5 text-[13px] font-medium uppercase tracking-[0.06em] text-[#8A867D]">On this page</span>
                 {headings.map((h) => (
                   <a
                     key={h.id}
                     href={`#${h.id}`}
-                    className="rounded-[10px] px-3 py-2.5 text-[15px] text-[#3B3833] transition-colors hover:bg-ink hover:text-paper"
+                    className="border-l border-line py-2 pl-3 text-[15px] text-taupe transition-colors hover:border-ink hover:text-ink"
                   >
                     {h.text}
                   </a>
@@ -148,14 +135,14 @@ export default function BlogPost({ params }: Props) {
             {/* MDX Content */}
             {/* overflow-wrap:anywhere lets long bare URLs in a post break
                 instead of running off a narrow phone. */}
-            <article className="prose prose-neutral min-w-0 max-w-[720px] flex-[999_1_560px] text-[#24221F] [overflow-wrap:anywhere]
-              prose-p:text-[19px] prose-p:leading-[1.7] prose-li:text-[18px]
-              prose-headings:font-display prose-headings:font-extrabold prose-headings:tracking-[-0.03em] prose-headings:text-ink
-              prose-h2:text-[34px] prose-h2:leading-[1.05]
+            <article className="prose prose-neutral min-w-0 max-w-[720px] flex-[999_1_560px] text-ink-soft [overflow-wrap:anywhere]
+              prose-p:text-lg prose-p:leading-[1.75] prose-li:text-lg
+              prose-headings:font-bold prose-headings:tracking-[-0.02em] prose-headings:text-ink
+              prose-h2:text-[28px] prose-h2:leading-[1.15]
               prose-a:text-cardinal prose-a:no-underline hover:prose-a:underline
               prose-strong:text-ink
               [&_:not(pre)>code]:text-sm [&_:not(pre)>code]:bg-paper-deep [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:rounded [&_:not(pre)>code]:before:content-none [&_:not(pre)>code]:after:content-none
-              [&_pre]:rounded-[18px] [&_pre]:border [&_pre]:border-line [&_pre]:overflow-x-auto [&_pre]:text-sm
+              [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-line [&_pre]:overflow-x-auto [&_pre]:text-sm
               [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit">
               <MDXRemote
                 source={post.content}
@@ -168,33 +155,48 @@ export default function BlogPost({ params }: Props) {
               />
             </article>
 
-            {/* Author badge */}
-            <aside className="flex flex-[0_0_250px] flex-col gap-4 lg:sticky lg:top-6">
-              <div className="flex flex-col items-center">
-                <Lanyard color="#C8102E" length={44} />
-                <div className="mt-1 w-[230px] overflow-hidden rounded-[20px] bg-white shadow-[0_20px_40px_rgba(16,16,18,0.12)]">
-                  <PunchSlot className="h-5" />
-                  <div className="mx-3 rounded-[10px] bg-ink px-2.5 py-2 font-mono text-[11px] tracking-[0.12em] text-paper">WRITTEN BY</div>
-                  <div className="flex items-center gap-3 p-3.5">
-                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[14px]">
-                      <Image src="/myimg/me.jpg" alt="" fill sizes="56px" className="object-cover object-[center_25%]" />
-                    </span>
-                    <span className="flex flex-col gap-0.5">
-                      <span className="font-display text-lg font-extrabold text-ink">{siteConfig.name}</span>
-                      <span className="text-[13px] text-taupe">Software &amp; Infra Engineer</span>
-                    </span>
-                  </div>
-                </div>
+            {/* Author */}
+            <aside className="flex flex-[0_0_250px] flex-col gap-4 lg:sticky lg:top-24">
+              <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
+                <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full">
+                  <Image src="/myimg/me.jpg" alt="" fill sizes="48px" className="object-cover object-[center_25%]" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-base font-semibold text-ink">{siteConfig.name}</span>
+                  <span className="text-[13px] text-taupe">Software &amp; Infrastructure Engineer</span>
+                </span>
               </div>
               <Link
                 href={`/ai?q=${encodeURIComponent(`Tell me about your post "${post.title}"`)}`}
-                className="flex flex-col gap-1.5 rounded-[18px] bg-ink p-[18px] text-paper"
+                className="group flex flex-col gap-1 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-ink"
               >
-                <span className="font-mono text-[11px] tracking-[0.12em] text-gold">ASK ABOUT THIS POST</span>
-                <span className="text-base leading-snug">My AI has read it, and the rest of my work.</span>
+                <span className="text-[15px] font-semibold text-ink">Ask about this post</span>
+                <span className="text-sm leading-snug text-taupe">My AI has read it, and the rest of my work.</span>
+                <span className="mt-1 text-sm font-semibold text-cardinal">Ask my AI →</span>
               </Link>
             </aside>
           </div>
+
+          {more.length > 0 && (
+            <section className="mt-24">
+              <h2 className="mb-6 text-2xl font-bold tracking-[-0.02em] text-ink">More from Field</h2>
+              <div className="grid gap-6 md:grid-cols-2">
+                {more.map((p) => (
+                  <Link
+                    key={p.slug}
+                    href={`/blog/${p.slug}`}
+                    className="group flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-6 transition-colors hover:border-[#D6D2C8]"
+                  >
+                    <span className="text-sm text-[#8A867D]">
+                      {formatDate(p.date)} · {p.readTime}
+                    </span>
+                    <span className="text-xl font-semibold leading-snug text-ink group-hover:text-cardinal">{p.title}</span>
+                    <span className="line-clamp-2 text-[15px] leading-relaxed text-taupe">{p.description}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </main>
       <Footer />

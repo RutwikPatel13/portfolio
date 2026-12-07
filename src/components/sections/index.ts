@@ -7,3 +7,4 @@ export { default as Publications } from './Publications';
 export { default as Testimonials } from './Testimonials';
 export { default as Contact } from './Contact';
 
+export { HeroMap, topMatches } from './HeroMap';

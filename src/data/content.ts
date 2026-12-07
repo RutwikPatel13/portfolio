@@ -329,7 +329,7 @@ export const projects: Project[] = [
       'Supports 5 database dialects, and users switch between them with one click',
       'Sub-200ms SQL generation via Groq\'s inference speed (fastest LLM API for this use case)',
       'Error recovery loop fixes invalid SQL automatically, so users rarely see raw errors',
-      'Deployed on Vercel with zero cold-start latency for the frontend',
+      'Self-hosted on my Mac mini at home in Docker, reached through a Cloudflare Tunnel',
       'Schema-aware prompting means column names and table relationships are respected in output',
     ],
     lessons: [

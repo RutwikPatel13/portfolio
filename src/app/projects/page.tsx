@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import PageBar from '@/components/layout/PageBar';
 import Footer from '@/components/layout/Footer';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { projects } from '@/data/content';
 import ProjectsIndex from './ProjectsIndex';
 
 export const metadata: Metadata = {
@@ -19,10 +18,8 @@ export default function ProjectsPage() {
         <div className="mx-auto max-w-[1320px]">
           <SectionHeader
             as="h1"
-            eyebrow="Home / Projects"
-            title="All access"
-            accent="passes."
-            subtitle={`${projects.length} things I've built, from App Store apps to RAG pipelines. Open a pass for its video, live link or case study.`}
+            title="Projects"
+            subtitle="Apps, APIs and research I have built and shipped. The ones with a case study go into how they work and what I learned."
           />
           <ProjectsIndex />
         </div>

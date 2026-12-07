@@ -1,40 +1,53 @@
 import Link from 'next/link';
+import { MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
-  { name: 'Home', href: '/' },
-  { name: 'Projects', href: '/projects' },
-  { name: 'Blog', href: '/blog' },
-  { name: 'Ask my AI', href: '/ai' },
+  { name: 'About', href: '/#about', wide: true },
+  { name: 'Experience', href: '/#experience', wide: true },
+  { name: 'Projects', href: '/projects', wide: false },
+  { name: 'Publications', href: '/#publications', wide: true },
+  { name: 'Blog', href: '/blog', wide: false },
+  { name: 'Contact', href: '/#contact', wide: true },
 ] as const;
 
-type Section = (typeof LINKS)[number]['name'];
+type Section = (typeof LINKS)[number]['name'] | 'Home' | 'Ask my AI';
 
 /**
  * The top bar on pages other than home. The home header scrolls to sections
- * on the same page, so these are plain links instead.
+ * on the same page, so these are plain links instead. On a phone only the
+ * pages that are not home sections stay, so the row never wraps.
  */
 export default function PageBar({ current }: { current?: Section }) {
   return (
-    <header className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
-      <Link href="/" aria-label="Home" className="flex min-h-11 flex-col justify-center">
-        <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-ink">rutwik.dev</span>
-        <span className="mt-1 font-mono text-[11px] leading-none tracking-[0.12em] text-taupe">ALL ACCESS</span>
+    <header className="mx-auto flex h-[76px] max-w-[1368px] items-center justify-between gap-4 px-4 sm:px-6">
+      <Link href="/" aria-label="Home" className="-ml-2 flex min-h-11 items-center px-2 text-[16px] font-semibold tracking-[-0.01em] text-ink hover:opacity-70">
+        Rutwik Patel
       </Link>
-      <nav aria-label="Site" className="flex flex-wrap gap-1 rounded-full border border-line bg-white p-[5px]">
+      <nav aria-label="Site" className="flex items-center gap-4 sm:gap-7">
         {LINKS.map((link) => (
           <Link
             key={link.name}
             href={link.href}
             aria-current={current === link.name ? 'page' : undefined}
             className={cn(
-              'rounded-full px-4 py-2.5 text-sm transition-colors',
-              current === link.name ? 'bg-ink font-semibold text-paper' : 'text-ink hover:bg-paper-deep'
+              'min-h-11 items-center text-[15px] transition-colors',
+              link.wide ? 'hidden lg:flex' : 'flex',
+              current === link.name ? 'font-medium text-cardinal' : 'text-ink hover:text-taupe'
             )}
           >
             {link.name}
           </Link>
         ))}
+        <Link
+          href="/ai"
+          aria-current={current === 'Ask my AI' ? 'page' : undefined}
+          className="flex h-11 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
+        >
+          <span className="hidden sm:inline">Ask my AI</span>
+          <span className="sm:hidden">Ask</span>
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </nav>
     </header>
   );

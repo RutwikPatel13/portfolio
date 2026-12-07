@@ -6,27 +6,27 @@
   #CSS VARIABLES - Theme System
 \*-----------------------------------*/
 
-/* Light Theme (Default). These are the ID badge colors: warm paper, ink, and
-   USC cardinal. Components that read the tokens (the chat, the admin
+/* Light Theme (Default). The clean palette: warm paper, ink and one
+   burnt-orange accent. Components that read the tokens (the chat, the admin
    dashboard, blog prose) pick the look up without their own changes. */
 :root, .light {
-  --background: #F3F0E8;
-  --foreground: #101012;
+  --background: #F7F6F2;
+  --foreground: #161616;
 
-  --muted: #E9E4D8;
-  --muted-foreground: #5E5950;
+  --muted: #ECE9E2;
+  --muted-foreground: #6E6B64;
 
-  --accent: #E9E4D8;
-  --accent-foreground: #101012;
+  --accent: #ECE9E2;
+  --accent-foreground: #161616;
 
-  --border: #D8D1C2;
-  --ring: #8C867B;
+  --border: #E6E3DB;
+  --ring: #8A867D;
 
-  --primary: #C8102E;
+  --primary: #C2410C;
   --primary-foreground: #ffffff;
 
   --card: #ffffff;
-  --card-foreground: #101012;
+  --card-foreground: #161616;
 }
 
 /* Dark Theme */
@@ -58,7 +58,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings: "rlig" 1, "calt" 1, "tnum" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.3s ease, color 0.3s ease;
@@ -104,9 +104,27 @@
   #ID BADGE DETAILS
 \*-----------------------------------*/
 @layer components {
+  /* The hero's active question chip while autoplay runs: a thin line fills
+     under it until the map moves to the next question. */
+  .hero-chip-auto::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: #C2410C;
+    transform-origin: left;
+    animation: hero-chip-tick 6.5s linear forwards;
+  }
+  @keyframes hero-chip-tick {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
   /* Dotted paper behind the hero and the 404. */
   .bg-dots {
-    background-image: radial-gradient(#D8D1C2 1px, transparent 1px);
+    background-image: radial-gradient(#E0DCD3 1px, transparent 1px);
     background-size: 24px 24px;
   }
 
@@ -116,8 +134,8 @@
     width: 3.25rem;
     height: 0.625rem;
     border-radius: 9999px;
-    background-color: #E9E4D8;
-    box-shadow: inset 0 2px 3px rgba(16, 16, 18, 0.25);
+    background-color: #ECE9E2;
+    box-shadow: inset 0 2px 3px rgba(22,22,22, 0.25);
   }
 
   /* Both faces of a flipping card. */
